@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PICK MATCHA — Order Mini App | pickmatcha.com</title>
+  <link rel="icon" type="image/webp" href="images/logo_green.webp" />
+  <link rel="apple-touch-icon" href="images/logo_green_512.png" />
+  <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+  <style>
+    :root {
+      --cream: #F9F6F0;
+      --sand: #EFE9DF;
+      --olive: #5A6B5C;
+      --olive-dark: #445546;
+      --matcha: #3D5B3E;
+      --matcha-soft: #E7EFE6;
+      --timber: #A88C7D;
+      --charcoal: #222222;
+      --muted: #6B655B;
+      --line: #E6DFD3;
+      --white: #FFFFFF;
+      --tg-blue: #229ED9;
+      --tg-blue-dark: #1B8CC2;
+    }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--cream);
+      color: var(--charcoal);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Kantumruy Pro", "Khmer OS System", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+    body { min-height: 100vh; padding-bottom: 104px; }
+    button, input, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; padding: 0; }
+    a { color: inherit; }
+    .hidden { display: none !important; }
+    .app { max-width: 768px; margin: 0 auto; }
+
+    /* Header */
+    .header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(249, 246, 240, 0.97);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-box {
+      width: 44px; height: 44px; border-radius: 13px;
+      background: var(--matcha); overflow: hidden;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .logo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .logo-box svg { width: 26px; height: 26px; }
+    .brand-info { min-width: 0; }
+    .brand-row { display: flex; align-items: center; gap: 6px; }
+    .brand-title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
+    .domain-pill {
+      display: none; font-size: 10px; font-weight: 600;
+      padding: 2px 7px; border-radius: 999px;
+      background: var(--matcha-soft); color: var(--matcha);
+    }
+    .brand-sub {
+      margin-top: 4px; font-size: 11px; color: var(--muted);
+      display: flex; align-items: center; gap: 5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #10B981; flex-shrink: 0; }
+    .hdr-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .pill-btn {
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--line); background: var(--white); color: var(--charcoal);
+    }
+    .icon-btn {
+      position: relative; width: 34px; height: 34px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--white); color: var(--charcoal);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .icon-btn svg { width: 16px; height: 16px; }
+    .hist-dot {
+      position: absolute; top: -1px; right: -1px;
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--timber); border: 2px solid var(--cream);
+    }
+
+    /* Main */
+    .main { padding: 14px 16px 8px; display: flex; flex-direction: column; gap: 16px; }
+
+    /* Hero */
+    .hero {
+      position: relative; overflow: hidden; border-radius: 22px;
+      background: var(--matcha); color: #fff; padding: 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .hero-copy { min-width: 0; flex: 1; }
+    .hero-pill {
+      display: inline-block; margin: 0 0 8px;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      background: rgba(255,255,255,0.16); padding: 4px 10px; border-radius: 999px;
+    }
+    .hero h2 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+    .hero p.hero-sub { margin: 6px 0 0; font-size: 12.5px; color: rgba(255,255,255,0.88); line-height: 1.45; }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .hero-tag {
+      font-size: 10.5px; font-weight: 600;
+      padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,0.15);
+    }
+    .hero-tag.accent { background: rgba(52,211,153,0.24); border: 1px solid rgba(167,243,208,0.35); }
+    .hero-thumb {
+      display: none; width: 88px; height: 108px; border-radius: 16px;
+      overflow: hidden; border: 2px solid rgba(255,255,255,0.32); flex-shrink: 0;
+      transform: rotate(2deg);
+    }
+    .hero-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Search + Fulfillment */
+    .controls-row { display: flex; flex-direction: column; gap: 10px; }
+    .search-wrap { position: relative; flex: 1; }
+    .search-wrap svg {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      width: 16px; height: 16px; color: var(--muted); pointer-events: none;
+    }
+    .search-input {
+      width: 100%; padding: 10px 14px 10px 38px; border-radius: 14px;
+      border: 1px solid var(--line); background: var(--white); font-size: 13.5px; outline: none;
+    }
+    .search-input:focus { border-color: var(--olive); box-shadow: 0 0 0 3px rgba(90,107,92,0.14); }
+    .seg {
+      display: inline-flex; padding: 3px; border-radius: 14px;
+      background: var(--sand); border: 1px solid var(--line); align-self: flex-start;
+    }
+    .seg-sm { padding: 2px; border-radius: 11px; border: 0; }
+    .seg-btn {
+      padding: 6px 13px; border-radius: 11px; font-size: 12px; font-weight: 600;
+      color: var(--muted); transition: background 0.15s, color 0.15s;
+    }
+    .seg-sm .seg-btn { padding: 5px 11px; border-radius: 9px; font-size: 11.5px; }
+    .seg-btn.active { background: var(--white); color: var(--charcoal); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+    /* Categories */
+    .cats { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cat-btn {
+      flex-shrink: 0; padding: 7px 13px; border-radius: 999px;
+      font-size: 12px; font-weight: 600;
+      border: 1px solid var(--line); background: var(--white); color: var(--charcoal);
+    }
+    .cat-btn.active { background: var(--matcha); color: #fff; border-color: var(--matcha); }
+    .cat-btn .cnt { opacity: 0.72; margin-left: 3px; }
+
+    /* Meta Row */
+    .meta-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 0 2px; }
+
+    /* Menu Grid */
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
+    .card {
+      background: var(--white); border: 1px solid var(--line); border-radius: 16px;
+      overflow: hidden; display: flex; flex-direction: column; cursor: pointer;
+      content-visibility: auto; contain-intrinsic-size: 260px;
+      transition: transform 0.15s ease;
+    }
+    .card:active { transform: scale(0.985); }
+    .card-img-wrap { position: relative; aspect-ratio: 4 / 5; background: var(--sand); overflow: hidden; }
+    .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .badge {
+      position: absolute; top: 8px; left: 8px;
+      padding: 3px 8px; border-radius: 999px;
+      font-size: 10px; font-weight: 700;
+      background: rgba(255,255,255,0.94); color: var(--matcha);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .qty-badge {
+      position: absolute; top: 8px; right: 8px;
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--matcha); color: #fff; font-size: 11px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card-body { padding: 10px; display: flex; flex-direction: column; flex: 1; }
+    .card-title {
+      margin: 0; font-size: 13px; font-weight: 700; line-height: 1.25;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .card-sub {
+      margin: 3px 0 0; font-size: 10.5px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .card-foot { margin-top: auto; padding-top: 9px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .price-usd { font-size: 14px; font-weight: 800; color: var(--matcha); display: block; }
+    .price-khr { font-size: 9.5px; color: var(--muted); display: block; margin-top: 1px; }
+    .quick-add {
+      width: 32px; height: 32px; border-radius: 10px;
+      background: var(--matcha-soft); color: var(--matcha);
+      font-size: 20px; font-weight: 700; line-height: 1;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .quick-add:hover { background: var(--matcha); color: #fff; }
+
+    /* Empty & Footer */
+    .empty {
+      text-align: center; padding: 40px 16px;
+      background: var(--white); border: 1px solid var(--line); border-radius: 20px;
+    }
+    .empty p { margin: 0; font-size: 13px; }
+    .empty .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 12px 18px; border-radius: 12px;
+      background: var(--matcha); color: #fff; font-size: 13.5px; font-weight: 700;
+    }
+    .btn-primary:hover { background: var(--olive-dark); }
+    .footer { text-align: center; padding: 14px 0 4px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+    .footer strong { color: var(--charcoal); }
+    .footer a { color: var(--matcha); font-weight: 600; text-decoration: none; }
+
+    /* Floating Cart Bar */
+    .cart-bar {
+      position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 30;
+      max-width: 680px; margin: 0 auto;
+      transform: translateY(110px); opacity: 0; pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+    .cart-bar.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    .cart-bar-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--charcoal); color: #fff; border-radius: 16px; padding: 12px 16px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.22);
+    }
+    .cb-left { display: flex; align-items: center; gap: 11px; }
+    .cb-count {
+      width: 28px; height: 28px; border-radius: 9px;
+      background: var(--matcha); color: #fff; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .cb-title { font-size: 12.5px; font-weight: 700; text-align: left; }
+    .cb-sub { font-size: 10.5px; color: rgba(255,255,255,0.72); text-align: left; }
+    .cb-total { font-size: 14.5px; font-weight: 800; text-align: right; }
+    .cb-khr { font-size: 10px; color: rgba(255,255,255,0.72); text-align: right; }
+
+    /* Sheets / Modals (No blur for smooth mobile 60fps!) */
+    .sheet {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0,0,0,0.48);
+      display: flex; align-items: flex-end; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
+    }
+    .sheet.open { opacity: 1; pointer-events: auto; }
+    .sheet-panel {
+      width: 100%; max-width: 512px; max-height: 92vh;
+      background: var(--cream); border-radius: 24px 24px 0 0;
+      display: flex; flex-direction: column; overflow: hidden;
+      transform: translateY(100%); transition: transform 0.22s ease;
+      box-shadow: 0 -8px 30px rgba(0,0,0,0.18);
+    }
+    .sheet-panel.white { background: var(--white); }
+    .sheet.open .sheet-panel { transform: translateY(0); }
+
+    .sheet-hdr {
+      background: var(--white); border-bottom: 1px solid var(--line);
+      padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .sheet-hdr.cream { background: var(--cream); }
+    .sheet-hdr h3 { margin: 0; font-size: 15px; font-weight: 800; }
+    .sheet-hdr p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+    .close-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--sand); color: var(--charcoal);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .close-btn.white { background: rgba(255,255,255,0.92); position: absolute; top: 12px; right: 12px; }
+    .close-btn svg { width: 17px; height: 17px; }
+    .sheet-scroll { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; }
+    .sheet-foot {
+      background: var(--white); border-top: 1px solid var(--line);
+      padding: 12px 16px; display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+
+    /* Customizer Hero */
+    .cust-hero { position: relative; height: 220px; background: var(--sand); flex-shrink: 0; }
+    .cust-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cust-grad { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.62), transparent 60%); }
+    .cust-info { position: absolute; bottom: 12px; left: 16px; right: 16px; color: #fff; }
+    .cust-badge {
+      display: inline-block; font-size: 10px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.22); margin-bottom: 5px;
+    }
+    .cust-info h3 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.2; }
+    .cust-info p { margin: 3px 0 0; font-size: 11.5px; color: rgba(255,255,255,0.88); }
+
+    /* Option Controls */
+    .opt-hdr { display: flex; justify-content: space-between; margin-bottom: 7px; font-size: 11.5px; }
+    .opt-hdr strong { text-transform: uppercase; letter-spacing: 0.04em; color: var(--charcoal); }
+    .opt-hdr span { color: var(--muted); font-size: 11px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .opt-btn {
+      padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--white); text-align: left; font-size: 12px; font-weight: 600;
+    }
+    .opt-btn.center { text-align: center; padding: 8px 6px; font-size: 11px; }
+    .opt-btn.active { border-color: var(--matcha); background: var(--matcha-soft); color: var(--matcha); }
+    .opt-btn.solid.active { background: var(--matcha); color: #fff; }
+    .opt-btn small { display: block; font-size: 10.5px; font-weight: 500; opacity: 0.8; margin-top: 2px; }
+    .addon-list { display: flex; flex-direction: column; gap: 6px; }
+    .addon-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--white); font-size: 12px; font-weight: 600;
+    }
+    .addon-btn.active { border-color: var(--matcha); background: var(--matcha-soft); color: var(--matcha); }
+    .addon-left { display: flex; align-items: center; gap: 8px; }
+    .chk {
+      width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(107,101,91,0.4);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 11px; background: #fff;
+    }
+    .addon-btn.active .chk { background: var(--matcha); border-color: var(--matcha); color: #fff; }
+
+    /* Stepper */
+    .stepper { display: flex; align-items: center; gap: 6px; background: var(--sand); padding: 4px; border-radius: 12px; }
+    .stepper.sm { padding: 2px; border-radius: 9px; gap: 4px; }
+    .step-btn {
+      width: 32px; height: 32px; border-radius: 9px; background: var(--white);
+      font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    }
+    .stepper.sm .step-btn { width: 24px; height: 24px; border-radius: 7px; font-size: 14px; }
+    .step-val { width: 22px; text-align: center; font-size: 13px; font-weight: 700; }
+
+    /* Cards inside Sheets */
+    .box { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 13px; display: flex; flex-direction: column; gap: 11px; }
+    .field label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .input {
+      width: 100%; padding: 9px 11px; border-radius: 11px;
+      border: 1px solid var(--line); background: var(--cream); font-size: 13px; outline: none;
+    }
+    .input.white { background: var(--white); }
+    .input:focus { border-color: var(--olive); box-shadow: 0 0 0 3px rgba(90,107,92,0.14); }
+    .cart-item {
+      background: var(--white); border: 1px solid var(--line); border-radius: 14px;
+      padding: 9px; display: flex; align-items: center; gap: 10px;
+    }
+    .cart-item img { width: 58px; height: 74px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: var(--sand); }
+    .ci-body { flex: 1; min-width: 0; }
+    .ci-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+    .ci-title { margin: 0; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ci-meta { margin: 2px 0 0; font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+    .ci-note { margin: 2px 0 0; font-size: 10.5px; color: var(--timber); font-style: italic; }
+    .ci-foot { margin-top: 7px; display: flex; align-items: center; justify-content: space-between; }
+    .ci-price { font-size: 12.5px; font-weight: 800; color: var(--matcha); }
+    .ci-del { font-size: 16px; font-weight: 700; color: var(--muted); padding: 0 4px; }
+    .bill-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .bill-total { border-top: 1px solid var(--line); padding-top: 9px; margin-top: 2px; display: flex; justify-content: space-between; align-items: baseline; }
+    .bill-total strong { font-size: 14px; }
+    .bill-total .amt { font-size: 18px; font-weight: 800; color: var(--matcha); display: block; text-align: right; }
+    .bill-total .khr { font-size: 11px; color: var(--muted); display: block; text-align: right; }
+    .err-box {
+      font-size: 12px; font-weight: 600; color: #B91C1C;
+      background: #FEF2F2; border: 1px solid #FECACA; border-radius: 11px; padding: 8px 11px; margin: 0;
+    }
+
+    /* Confirm Modal */
+    .confirm-top { background: var(--matcha); color: #fff; padding: 20px 16px; text-align: center; flex-shrink: 0; }
+    .ok-circle {
+      width: 46px; height: 46px; border-radius: 15px; background: rgba(255,255,255,0.2);
+      margin: 0 auto 10px; display: flex; align-items: center; justify-content: center;
+    }
+    .ok-circle svg { width: 26px; height: 26px; }
+    .confirm-top h3 { margin: 0; font-size: 18px; font-weight: 800; }
+    .confirm-top p { margin: 4px 0 0; font-size: 12px; color: rgba(255,255,255,0.88); }
+    .wh-badge { display: inline-block; margin-top: 8px; font-size: 11px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.2); }
+    .receipt {
+      margin: 0; background: var(--cream); border: 1px solid var(--line); border-radius: 14px;
+      padding: 12px; font-size: 11.5px; line-height: 1.5; white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 220px; overflow-y: auto;
+    }
+    .btn-tg {
+      width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 16px; border-radius: 12px; background: var(--tg-blue); color: #fff;
+      font-size: 13.5px; font-weight: 700; text-decoration: none;
+    }
+    .btn-tg:hover { background: var(--tg-blue-dark); }
+    .btn-sec {
+      width: 100%; padding: 10px 12px; border-radius: 11px;
+      border: 1px solid var(--line); background: var(--cream); color: var(--charcoal);
+      font-size: 12px; font-weight: 600;
+    }
+    .btn-outline {
+      width: 100%; padding: 10px 12px; border-radius: 11px;
+      border: 1px solid var(--matcha); background: var(--matcha-soft); color: var(--matcha);
+      font-size: 12px; font-weight: 600;
+    }
+    .info-callout {
+      border-radius: 14px; background: var(--matcha-soft); border: 1px solid rgba(61,91,62,0.2);
+      padding: 11px 12px; font-size: 12px; color: var(--matcha); line-height: 1.45;
+    }
+    .info-callout p { margin: 0; }
+    .info-callout .sub { margin-top: 3px; opacity: 0.92; }
+
+    
+    .khqr-card {
+      background: #F4F8FB; border: 1px solid #D8E6F0; border-radius: 14px;
+      padding: 12px; text-align: center; display: flex; flex-direction: column; gap: 8px;
+    }
+    .khqr-card img {
+      width: 100%; max-width: 240px; height: auto; margin: 0 auto;
+      border-radius: 12px; display: block; box-shadow: 0 2px 10px rgba(0,48,87,0.08);
+    }
+    .khqr-accts { display: flex; flex-direction: column; gap: 6px; }
+    .khqr-acct-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #fff; border: 1px solid #DDE7EE; border-radius: 10px;
+      padding: 7px 10px; font-size: 11.5px; text-align: left;
+    }
+    .khqr-acct-row strong { color: #0E3A5D; font-variant-numeric: tabular-nums; }
+    .khqr-copy {
+      padding: 4px 8px; border-radius: 7px; background: var(--matcha-soft);
+      color: var(--matcha); font-size: 10.5px; font-weight: 700; flex-shrink: 0;
+    }
+    .confirm-close {
+      position: absolute; top: 12px; right: 12px;
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(255,255,255,0.2); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .confirm-close svg { width: 16px; height: 16px; }
+
+    
+    .aba-top { background: #005D80; color: #fff; padding: 16px 16px 14px; text-align: center; position: relative; flex-shrink: 0; }
+    .aba-top h3 { margin: 0; font-size: 16px; font-weight: 800; }
+    .aba-top p { margin: 3px 0 0; font-size: 11.5px; color: rgba(255,255,255,0.86); }
+    .aba-amt-pill {
+      display: inline-flex; align-items: center; gap: 8px; margin-top: 8px;
+      background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28);
+      padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 800;
+    }
+    .step-badge {
+      display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; background: rgba(255,255,255,0.18); padding: 3px 9px;
+      border-radius: 999px; margin-bottom: 6px;
+    }
+    .btn-aba {
+      width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 16px; border-radius: 12px; background: #005D80; color: #fff;
+      font-size: 13.5px; font-weight: 700; text-decoration: none;
+    }
+    .btn-aba:hover { background: #004966; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 88px; left: 50%; z-index: 60;
+      transform: translate(-50%, 14px); opacity: 0; pointer-events: none;
+      background: var(--charcoal); color: #fff; font-size: 12px; font-weight: 600;
+      padding: 9px 16px; border-radius: 999px; white-space: nowrap;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+    /* Responsive */
+    @media (min-width: 600px) {
+      .domain-pill { display: inline-flex; }
+      .hero-thumb { display: block; }
+      .controls-row { flex-direction: row; align-items: center; }
+      .grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (min-width: 720px) {
+      .grid { grid-template-columns: repeat(4, 1fr); }
+      .sheet { align-items: center; padding: 16px; }
+      .sheet-panel { border-radius: 24px; transform: translateY(16px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-box"><img src="images/logo_green.webp" alt="PICK MATCHA Logo" width="44" height="44" decoding="async" /></div>
+        <div class="brand-info">
+          <div class="brand-row">
+            <h1 class="brand-title">PICK MATCHA</h1>
+            <span class="domain-pill">pickmatcha.com</span>
+          </div>
+          <div class="brand-sub">
+            <span class="dot"></span>
+            <span id="headerSubtitle">@pickmatcha1212 • Siem Reap</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hdr-actions">
+        <button id="langToggle" type="button" class="pill-btn">ខ្មែរ</button>
+        <button id="historyBtn" type="button" class="icon-btn" aria-label="Order History">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <path d="M9 12h6M9 16h4" />
+          </svg>
+          <span id="historyDot" class="hist-dot hidden"></span>
+        </button>
+        <button id="settingsBtn" type="button" class="icon-btn" aria-label="Telegram Alert Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="hero">
+        <div class="hero-copy">
+          <p id="greetingPill" class="hero-pill">Telegram Mini App • Instant Order Alert</p>
+          <h2 id="heroTitle">Freshly whisked matcha &amp; craft Phin coffee.</h2>
+          <p id="heroSub" class="hero-sub">Customize sweetness, ice &amp; toppings. Orders send directly to <strong>@pickmatcha1212</strong>.</p>
+          <div class="hero-tags">
+            <span class="hero-tag">8 Signature Drinks</span>
+            <span class="hero-tag">Pickup &amp; Delivery</span>
+            <span id="alertModeBadge" class="hero-tag accent">Alert: @pickmatcha1212</span>
+          </div>
+        </div>
+        <div class="hero-thumb">
+          <img src="images/56806.webp" alt="Tiramisu Matcha Latte" width="88" height="108" decoding="async" />
+        </div>
+      </section>
+
+      <section class="controls-row">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.3-4.3" />
+          </svg>
+          <input id="searchInput" type="search" class="search-input" placeholder="Search matcha, biscoff, strawberry, coffee..." />
+        </div>
+        <div class="seg">
+          <button type="button" data-mode="pickup" class="seg-btn fulfill-btn active">Pickup</button>
+          <button type="button" data-mode="delivery" class="seg-btn fulfill-btn">Delivery (+$0.50)</button>
+        </div>
+      </section>
+
+      <section id="categoryTabs" class="cats"></section>
+
+      <div class="meta-row">
+        <span id="menuCount">Showing 8 drinks</span>
+        <span id="fxNote">1 USD ≈ 4,100 ៛</span>
+      </div>
+
+      <section id="menuGrid" class="grid"></section>
+
+      <div id="emptyState" class="empty hidden">
+        <p><strong>No matching drinks found</strong></p>
+        <p class="sub">Try another keyword or clear your filter.</p>
+        <button id="resetFilterBtn" type="button" class="btn-primary" style="margin-top:12px;padding:9px 16px;border-radius:999px;font-size:12px;">Show All Drinks</button>
+      </div>
+
+      <footer class="footer">
+        <div><strong>PICK MATCHA</strong> • <a href="https://pickmatcha.com" target="_blank" rel="noopener">pickmatcha.com</a></div>
+        <div>Orders &amp; alerts sent directly to Telegram <a href="https://t.me/pickmatcha1212" target="_blank" rel="noopener">@pickmatcha1212</a></div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Floating Cart Bar -->
+  <div id="cartBar" class="cart-bar">
+    <button id="openCartBtn" type="button" class="cart-bar-btn">
+      <div class="cb-left">
+        <span id="cartBarCount" class="cb-count">0</span>
+        <div>
+          <div id="cartBarLabel" class="cb-title">View Order</div>
+          <div id="cartBarSub" class="cb-sub">Send to @pickmatcha1212</div>
+        </div>
+      </div>
+      <div>
+        <div id="cartBarTotal" class="cb-total">$0.00</div>
+        <div id="cartBarKhr" class="cb-khr">0 ៛</div>
+      </div>
+    </button>
+  </div>
+
+  <!-- Drink Customizer Sheet -->
+  <div id="customizerModal" class="sheet">
+    <div class="sheet-panel">
+      <div class="cust-hero">
+        <img id="custImg" src="" alt="" decoding="async" />
+        <div class="cust-grad"></div>
+        <button id="closeCustomizer" type="button" class="close-btn white" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="cust-info">
+          <span id="custBadge" class="cust-badge"></span>
+          <h3 id="custName"></h3>
+          <p id="custDesc"></p>
+        </div>
+      </div>
+
+      <div class="sheet-scroll">
+        <div>
+          <div class="opt-hdr"><strong data-i18n="size">Size</strong><span data-i18n="required">Required</span></div>
+          <div id="optSize"></div>
+        </div>
+        <div>
+          <div class="opt-hdr"><strong data-i18n="sweetness">Sweetness</strong><span id="sweetValueLabel">50%</span></div>
+          <div class="grid-5" id="optSweet"></div>
+        </div>
+        <div>
+          <div class="opt-hdr"><strong data-i18n="ice">Ice Level</strong></div>
+          <div class="grid-4" id="optIce"></div>
+        </div>
+        <div id="milkSection">
+          <div class="opt-hdr"><strong data-i18n="milk">Milk Choice</strong></div>
+          <div id="optMilk"></div>
+        </div>
+        <div>
+          <div class="opt-hdr"><strong data-i18n="addons">Toppings &amp; Add-ons</strong><span data-i18n="optional">Optional</span></div>
+          <div class="addon-list" id="optAddons"></div>
+        </div>
+        <div class="field">
+          <label for="custNote" data-i18n="note">Drink Note</label>
+          <input id="custNote" type="text" class="input white" placeholder="e.g. Less foam, separate ice..." />
+        </div>
+      </div>
+
+      <div class="sheet-foot">
+        <div class="stepper">
+          <button id="custQtyMinus" type="button" class="step-btn">−</button>
+          <span id="custQty" class="step-val">1</span>
+          <button id="custQtyPlus" type="button" class="step-btn">+</button>
+        </div>
+        <button id="addToCartBtn" type="button" class="btn-primary" style="flex:1;justify-content:space-between;">
+          <span data-i18n="addToOrder">Add to Order</span>
+          <span id="custPriceBtn">$0.00</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart & Checkout Sheet -->
+  <div id="cartModal" class="sheet">
+    <div class="sheet-panel">
+      <div class="sheet-hdr">
+        <div>
+          <h3 data-i18n="yourOrder">Your Order</h3>
+          <p>PICK MATCHA → @pickmatcha1212</p>
+        </div>
+        <button id="closeCart" type="button" class="close-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="sheet-scroll">
+        <div id="cartItemsList" style="display:flex;flex-direction:column;gap:9px;"></div>
+
+        <div class="box">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <strong style="font-size:11.5px;text-transform:uppercase;letter-spacing:0.04em;" data-i18n="orderType">Fulfillment</strong>
+            <div class="seg seg-sm">
+              <button type="button" data-mode="pickup" class="seg-btn cart-fulfill-btn active">Pickup</button>
+              <button type="button" data-mode="delivery" class="seg-btn cart-fulfill-btn">Delivery (+$0.50)</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="custNameInput" data-i18n="nameLabel">Your Name *</label>
+              <input id="custNameInput" type="text" class="input" placeholder="e.g. Sokha" />
+            </div>
+            <div class="field">
+              <label for="custPhoneInput" data-i18n="phoneLabel">Phone Number *</label>
+              <input id="custPhoneInput" type="tel" class="input" placeholder="e.g. 012 345 678" />
+            </div>
+          </div>
+
+          <div id="deliveryAddressGroup" class="field hidden">
+            <label for="custAddressInput" data-i18n="addressLabel">Delivery Address / Maps Link *</label>
+            <input id="custAddressInput" type="text" class="input" placeholder="Street, commune, or Google Maps pin link" />
+          </div>
+
+          <div id="pickupTimeGroup" class="field">
+            <label for="pickupTimeInput" data-i18n="pickupLabel">Pickup Time</label>
+            <select id="pickupTimeInput" class="input">
+              <option value="ASAP (10–15 mins)">ASAP (10–15 mins)</option>
+              <option value="In 30 mins">In 30 mins</option>
+              <option value="In 1 hour">In 1 hour</option>
+              <option value="Later today">Later today (specify in note)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label data-i18n="paymentLabel">Payment Method</label>
+            <div class="grid-2">
+              <button type="button" data-pay="ABA KHQR" class="opt-btn center pay-btn active">ABA KHQR</button>
+              <button type="button" data-pay="Cash" class="opt-btn center pay-btn">Cash (USD / ៛)</button>
+            </div>
+          </div>
+
+          <div id="checkoutKhqrBox" class="khqr-card">
+            <div style="font-size:11.5px;font-weight:700;color:#0E3A5D;">Scan ABA KHQR • SOKRAKSA POUN</div>
+            <img src="images/aba_khqr.webp" alt="ABA KHQR SOKRAKSA POUN" width="240" height="339" decoding="async" />
+            <div class="khqr-accts">
+              <div class="khqr-acct-row">
+                <span>USD: <strong>004 926 147</strong></span>
+                <button type="button" data-copy-acct="004926147" class="khqr-copy">Copy</button>
+              </div>
+              <div class="khqr-acct-row">
+                <span>KHR: <strong>002 235 150</strong></span>
+                <button type="button" data-copy-acct="002235150" class="khqr-copy">Copy</button>
+              </div>
+            </div>
+            <div style="font-size:10.5px;color:var(--muted);">After paying, attach your payment slip when messaging @pickmatcha1212.</div>
+          </div>
+
+          <div class="field">
+            <label for="orderNoteInput" data-i18n="orderNoteLabel">Order Note</label>
+            <input id="orderNoteInput" type="text" class="input" placeholder="Optional note for barista..." />
+          </div>
+        </div>
+
+        <div class="box" style="gap:6px;">
+          <div class="bill-row"><span data-i18n="subtotal">Subtotal</span><span id="billSubtotal">$0.00</span></div>
+          <div class="bill-row"><span data-i18n="deliveryFee">Delivery Fee</span><span id="billDelivery">$0.00</span></div>
+          <div class="bill-total">
+            <strong data-i18n="total">Total</strong>
+            <div>
+              <span id="billTotal" class="amt">$0.00</span>
+              <span id="billTotalKhr" class="khr">0 ៛</span>
+            </div>
+          </div>
+        </div>
+
+        <p id="checkoutError" class="err-box hidden"></p>
+      </div>
+
+      <div class="sheet-foot">
+        <button id="placeOrderBtn" type="button" class="btn-primary" style="width:100%;">
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px;" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+          <span id="placeOrderText">Place Order &amp; Alert @pickmatcha1212</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 1: ABA KHQR Payment Sheet -->
+  <div id="abaModal" class="sheet">
+    <div class="sheet-panel white">
+      <div class="aba-top">
+        <button id="closeAba" type="button" class="confirm-close" aria-label="Back to Checkout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <span class="step-badge">Step 1 of 2 • ABA KHQR Payment</span>
+        <h3>Pay via ABA Mobile First</h3>
+        <p id="abaOrderRef">Scan or save QR, complete payment, then return to send your order.</p>
+        <div class="aba-amt-pill">
+          <span id="abaPayAmount">$0.00</span>
+          <span id="abaPayKhr" style="font-size:11px;font-weight:600;opacity:0.9;">(0 ៛)</span>
+          <button id="copyAbaAmt" type="button" class="khqr-copy" style="background:#fff;color:#005D80;">Copy</button>
+        </div>
+      </div>
+      <div class="sheet-scroll" style="gap:11px;">
+        <div class="khqr-card">
+          <div style="font-size:11.5px;font-weight:700;color:#0E3A5D;">SOKRAKSA POUN • ABA KHQR</div>
+          <img id="abaModalQrImg" src="images/aba_khqr.webp" alt="ABA KHQR SOKRAKSA POUN" width="230" height="325" decoding="async" style="max-width:225px;" />
+          <div class="khqr-accts">
+            <div class="khqr-acct-row">
+              <span>USD: <strong>004 926 147</strong></span>
+              <button type="button" data-copy-acct="004926147" class="khqr-copy">Copy</button>
+            </div>
+            <div class="khqr-acct-row">
+              <span>KHR: <strong>002 235 150</strong></span>
+              <button type="button" data-copy-acct="002235150" class="khqr-copy">Copy</button>
+            </div>
+          </div>
+          <a id="downloadQrBtn" href="images/aba_khqr.webp" download="PICK-MATCHA-ABA-KHQR.webp" class="btn-sec" style="display:block;text-align:center;text-decoration:none;background:#fff;">Save QR Image</a>
+        </div>
+
+        <a id="openAbaLink" href="#" target="_blank" rel="noopener" class="btn-aba hidden">
+          <span>Open ABA Pay</span>
+        </a>
+
+        <button id="confirmPaidBtn" type="button" class="btn-primary" style="width:100%;padding:13px 16px;">
+          <span>I've Paid → Back to Order Alert</span>
+        </button>
+        <button id="backToCartBtn" type="button" class="btn-sec">← Back to Edit Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Sheet -->
+  <div id="confirmModal" class="sheet">
+    <div class="sheet-panel white">
+      <div class="confirm-top" style="position:relative;">
+        <button id="closeConfirm" type="button" class="confirm-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+        <div class="ok-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        </div>
+        <h3 data-i18n="orderReadyTitle">Order Ready!</h3>
+        <p id="confirmOrderId"></p>
+        <span id="webhookStatus" class="wh-badge hidden"></span>
+      </div>
+      <div class="sheet-scroll" style="gap:12px;">
+        <p id="confirmHelpText" style="margin:0;font-size:12px;color:var(--muted);text-align:center;line-height:1.45;"></p>
+        <div id="confirmKhqrBox" class="khqr-card hidden">
+          <div style="font-size:11.5px;font-weight:700;color:#0E3A5D;">Pay via ABA KHQR • SOKRAKSA POUN</div>
+          <img src="images/aba_khqr.webp" alt="ABA KHQR SOKRAKSA POUN" width="210" height="297" decoding="async" style="max-width:200px;" />
+          <div class="khqr-accts">
+            <div class="khqr-acct-row">
+              <span>USD: <strong>004 926 147</strong></span>
+              <button type="button" data-copy-acct="004926147" class="khqr-copy">Copy</button>
+            </div>
+            <div class="khqr-acct-row">
+              <span>KHR: <strong>002 235 150</strong></span>
+              <button type="button" data-copy-acct="002235150" class="khqr-copy">Copy</button>
+            </div>
+          </div>
+        </div>
+        <pre id="orderReceiptPre" class="receipt"></pre>
+        <a id="telegramSendLink" href="https://t.me/pickmatcha1212" target="_blank" rel="noopener" class="btn-tg">
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px;" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+          <span>Send Alert to @pickmatcha1212</span>
+        </a>
+        <button id="copyReceiptBtn" type="button" class="btn-sec">Copy Receipt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="sheet">
+    <div class="sheet-panel white">
+      <div class="sheet-hdr cream">
+        <div>
+          <h3>Telegram Alert Setup</h3>
+          <p>Destination: @pickmatcha1212 • pickmatcha.com</p>
+        </div>
+        <button id="closeSettings" type="button" class="close-btn" aria-label="Close" style="background:#fff;border:1px solid var(--line);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="sheet-scroll" style="gap:14px;">
+        <div class="info-callout">
+          <p><strong>Active: Direct Telegram Order Alert</strong></p>
+          <p class="sub">Every order builds a pre-filled receipt that opens straight to <strong>https://t.me/pickmatcha1212</strong> with zero server setup needed.</p>
+        </div>
+        <div class="field">
+          <label for="webhookUrlInput">Optional: Automated Bot API Webhook URL</label>
+          <p style="margin:0 0 6px;font-size:11.5px;color:var(--muted);line-height:1.4;">When hosted on <strong>pickmatcha.com</strong>, point this to <code>/api/order</code> for instant silent bot alerts.</p>
+          <input id="webhookUrlInput" type="url" class="input" placeholder="/api/order" />
+        </div>
+        <div class="field">
+          <label for="abaPayLinkInput">Optional: ABA PayWay Link</label>
+          <p style="margin:0 0 6px;font-size:11.5px;color:var(--muted);line-height:1.4;">Paste your merchant <code>link.payway.com.kh</code> URL to show a one-tap <strong>Open ABA Pay</strong> button during checkout.</p>
+          <input id="abaPayLinkInput" type="url" class="input" placeholder="https://link.payway.com.kh/..." />
+        </div>
+        <div class="field">
+          <label for="tgHandleInput">Order Telegram Username</label>
+          <input id="tgHandleInput" type="text" class="input" value="@pickmatcha1212" />
+        </div>
+        <button id="saveSettingsBtn" type="button" class="btn-primary" style="width:100%;">Save Alert Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order History Sheet -->
+  <div id="historyModal" class="sheet">
+    <div class="sheet-panel">
+      <div class="sheet-hdr">
+        <div>
+          <h3 data-i18n="recentOrders">Recent Orders</h3>
+          <p>Saved locally on this device</p>
+        </div>
+        <button id="closeHistory" type="button" class="close-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="historyList" class="sheet-scroll" style="gap:10px;"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const KHR_RATE = 4100;
+    const DELIVERY_FEE = 0.50;
+    const STORAGE_KEYS = { cart: 'pm_cart_v1', history: 'pm_history_v1', settings: 'pm_settings_v1' };
+
+    const MENU_ITEMS = [
+      { id: 'tiramisu-matcha', name: 'Tiramisu Matcha Latte', nameKm: 'ម៉ាត់ឆា ធីរ៉ាមីស៊ូ ឡាតេ', category: 'matcha', price: 3.50, badge: 'Best Seller', img: 'images/56806.webp', desc: 'Ceremonial matcha layered with chilled milk, velvety mascarpone cream, cocoa dusting & ladyfinger biscuit.', descKm: 'ម៉ាត់ឆាគុណភាពខ្ពស់ ស្រទាប់ទឹកដោះគោ គ្រីមម៉ាស្កាប៉ូន ម្សៅកាកាវ និងនំ Ladyfinger។', hasMilk: true },
+      { id: 'salt-coffee', name: 'Salt Coffee', nameKm: 'កាហ្វេគ្រីមប្រៃ', category: 'coffee-tea', price: 2.75, badge: 'Popular', img: 'images/56808.webp', desc: 'Bold Vietnamese Phin-brewed coffee topped with rich salted cream foam & fine cocoa powder.', descKm: 'កាហ្វេហ្វីនវៀតណាមឈ្ងុយឆ្ងាញ់ គ្របដោយគ្រីមប្រៃ និងម្សៅកាកាវ។', hasMilk: true },
+      { id: 'pure-matcha', name: 'Pure Matcha', nameKm: 'ម៉ាត់ឆាសុទ្ធទឹកកក', category: 'matcha', price: 2.75, badge: 'Zero Milk', img: 'images/56809.webp', desc: 'Clean, vibrant whisked ceremonial matcha poured over crystal ice. Naturally refreshing.', descKm: 'ម៉ាត់ឆាសុទ្ធកិនថ្មីៗ ត្រជាក់ស្រស់ស្រាយ គ្មានទឹកដោះគោ។', hasMilk: false },
+      { id: 'strawberry-matcha', name: 'Strawberry Matcha Latte', nameKm: 'ស្ត្រប៊ឺរី ម៉ាត់ឆា ឡាតេ', category: 'fruity', price: 3.50, badge: 'Fan Favorite', img: 'images/56811.webp', desc: 'House strawberry puree layered with silky milk, whisked matcha & diced fresh strawberries.', descKm: 'ស្ត្រប៊ឺរីស្រស់ ទឹកដោះគោស្រាល និងម៉ាត់ឆាពីលើ តុបតែងដោយស្ត្រប៊ឺរីហាន់តូចៗ។', hasMilk: true },
+      { id: 'biscoff-matcha', name: 'Biscoff Matcha', nameKm: 'ប៊ីសខូហ្វ ម៉ាត់ឆា', category: 'fruity', price: 3.50, badge: 'New', img: 'images/56812.webp', desc: 'Caramelized Biscoff spread swirl, creamy milk, whisked matcha, crushed crumbles & Lotus biscuit.', descKm: 'ទឹកប៊ីសខូហ្វក្រអូបឈ្ងុយ ទឹកដោះគោ ម៉ាត់ឆា កម្ទេចនំ និងនំ Lotus។', hasMilk: true },
+      { id: 'honey-lemon-tea', name: 'Honey Lemon Tea', nameKm: 'តែក្រូចឆ្មារទឹកឃ្មុំ', category: 'coffee-tea', price: 2.75, badge: 'Refreshing', img: 'images/56813.webp', desc: 'Cold-shocked fragrant jasmine tea blended with sweet honey & fresh sliced lemon.', descKm: 'តែផ្កាម្លិះក្លិនក្រអូបឈ្ងុយ លាយទឹកឃ្មុំ និងចំណិតក្រូចឆ្មារស្រស់។', hasMilk: false },
+      { id: 'double-matcha', name: 'Double Matcha', nameKm: 'ម៉ាត់ឆាទ្វេដង', category: 'matcha', price: 3.50, badge: 'Extra Bold', img: 'images/56817.webp', desc: 'Double-strength whisked matcha finished with airy matcha cream foam & ceremonial powder.', descKm: 'ម៉ាត់ឆាទ្វេដងរសជាតិដិតឈ្ងុយ បន្ថែមគ្រីមម៉ាត់ឆា និងរោយម្សៅពីលើ។', hasMilk: true },
+      { id: 'blue-cloud-matcha', name: 'Blue Cloud Matcha', nameKm: 'ប្លូខ្លោដ ម៉ាត់ឆា', category: 'fruity', price: 3.50, badge: 'Signature', img: 'images/56821.webp', desc: 'Matcha green base with fluffy milk clouds and pastel blue cream foam dusted with matcha.', descKm: 'ម៉ាត់ឆាស្រទាប់ក្រោម ទឹកដោះគោពពក និងគ្រីមពណ៌ខៀវផ្ទៃមេឃពីលើ។', hasMilk: true },
+    ];
+
+    const CATEGORIES = [
+      { id: 'all', en: 'All', km: 'ទាំងអស់' },
+      { id: 'matcha', en: 'Signature Matcha', km: 'ម៉ាត់ឆាពិសេស' },
+      { id: 'fruity', en: 'Fruity & Sweet', km: 'ផ្លែឈើ & ផ្អែម' },
+      { id: 'coffee-tea', en: 'Coffee & Tea', km: 'កាហ្វេ & តែ' },
+    ];
+    const SIZES = [{ id: 'regular', label: '12 oz (Standard)', extra: 0 }];
+    const SWEETNESS = ['0%', '25%', '50%', '75%', '100%'];
+    const ICE_LEVELS = ['No Ice', 'Less Ice', 'Normal Ice', 'Extra Ice'];
+    const MILKS = [{ id: 'fresh', label: 'Fresh Milk', extra: 0 }];
+    const ADDONS = [
+      { id: 'extra-matcha', label: 'Extra Matcha Shot', extra: 0.75 },
+      { id: 'salted-cream', label: 'Salted Cream Foam', extra: 0.50 },
+      { id: 'tiramisu-cream', label: 'Tiramisu Cream', extra: 0.75 },
+      { id: 'biscoff-crumble', label: 'Biscoff Crumble', extra: 0.50 },
+      { id: 'coconut-jelly', label: 'Matcha Coconut Jelly', extra: 0.50 },
+    ];
+
+    const I18N = {
+      en: {
+        size: 'Size', required: '12 oz only', sweetness: 'Sweetness', ice: 'Ice Level', milk: 'Milk Choice',
+        addons: 'Toppings & Add-ons', optional: 'Optional', note: 'Drink Note', addToOrder: 'Add to Order',
+        yourOrder: 'Your Order', orderType: 'Fulfillment', nameLabel: 'Your Name *', phoneLabel: 'Phone Number *',
+        addressLabel: 'Delivery Address / Maps Link *', pickupLabel: 'Pickup Time', paymentLabel: 'Payment Method',
+        orderNoteLabel: 'Order Note', subtotal: 'Subtotal', deliveryFee: 'Delivery Fee', total: 'Total',
+        orderReadyTitle: 'Order Ready!', recentOrders: 'Recent Orders',
+        heroTitle: 'Freshly whisked matcha & craft Phin coffee.',
+        heroSub: 'Customize sweetness, ice & toppings. Orders send directly to ',
+        viewOrder: 'View Order',
+        confirmHelp: 'Tap the button below to send your order alert directly to {handle} on Telegram.',
+      },
+      km: {
+        size: 'ទំហំកែវ', required: 'ទំហំ 12oz តែប៉ុណ្ណោះ', sweetness: 'កម្រិតផ្អែម', ice: 'កម្រិតទឹកកក', milk: 'ប្រភេទទឹកដោះគោ',
+        addons: 'បន្ថែម Topping', optional: 'ជម្រើសបន្ថែម', note: 'ចំណាំភេសជ្ជៈ', addToOrder: 'បន្ថែមទៅកន្ត្រក',
+        yourOrder: 'ការកុម្ម៉ង់របស់អ្នក', orderType: 'ការទទួលទំនិញ', nameLabel: 'ឈ្មោះរបស់អ្នក *', phoneLabel: 'លេខទូរស័ព្ទ *',
+        addressLabel: 'ទីតាំងដឹកជញ្ជូន / Google Maps *', pickupLabel: 'ម៉ោងមកយក', paymentLabel: 'វិធីបង់ប្រាក់',
+        orderNoteLabel: 'ចំណាំបន្ថែម', subtotal: 'សរុបរង', deliveryFee: 'ថ្លៃដឹកជញ្ជូន', total: 'សរុបរួម',
+        orderReadyTitle: 'ការកុម្ម៉ង់រួចរាល់!', recentOrders: 'ប្រវត្តិការកុម្ម៉ង់',
+        heroTitle: 'ម៉ាត់ឆាកិនថ្មីៗ និងកាហ្វេហ្វីនរសជាតិដើម។',
+        heroSub: 'ជ្រើសរើសកម្រិតផ្អែម ទឹកកក និង Topping។ ផ្ញើដំណឹងផ្ទាល់ទៅ ',
+        viewOrder: 'មើលកន្ត្រក',
+        confirmHelp: 'ចុចប៊ូតុងខាងក្រោមដើម្បីផ្ញើការកុម្ម៉ង់ទៅ {handle} លើ Telegram ភ្លាមៗ។',
+      },
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const loadJSON = (k, fb) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; } };
+    const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    const fmtUSD = (n) => '$' + Number(n || 0).toFixed(2);
+    const fmtKHR = (n) => (Math.round((Number(n || 0) * KHR_RATE) / 100) * 100).toLocaleString('en-US') + ' ៛';
+    const cleanHandle = (h) => (h || '@pickmatcha1212').trim().replace(/^@+/, '') || 'pickmatcha1212';
+
+    const state = {
+      lang: 'en', category: 'all', search: '', fulfillment: 'pickup', payment: 'ABA KHQR',
+      cart: loadJSON(STORAGE_KEYS.cart, []),
+      history: loadJSON(STORAGE_KEYS.history, []),
+      settings: loadJSON(STORAGE_KEYS.settings, { tgHandle: '@pickmatcha1212', webhookUrl: '/api/order', abaPayLink: '' }),
+      activeItem: null, draft: null, lastReceiptText: '', pendingOrder: null,
+    };
+    const displayHandle = () => '@' + cleanHandle(state.settings.tgHandle);
+
+    let tg = null;
+    function initTelegram() {
+      try {
+        if (window.Telegram && window.Telegram.WebApp) {
+          tg = window.Telegram.WebApp;
+          tg.ready();
+          tg.expand();
+          const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+          if (u) {
+            const full = [u.first_name, u.last_name].filter(Boolean).join(' ');
+            if (full && !$('custNameInput').value) $('custNameInput').value = full;
+            if (u.first_name) $('greetingPill').textContent = `Hi ${u.first_name} • Instant Telegram Order`;
+          }
+        }
+      } catch (e) {}
+    }
+    window.addEventListener('load', initTelegram);
+
+    const haptic = (type = 'light') => { try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(type); } catch (e) {} };
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function updateAlertLabels() {
+      const h = displayHandle();
+      $('headerSubtitle').textContent = `${h} • Siem Reap`;
+      $('alertModeBadge').textContent = state.settings.webhookUrl ? `Auto-Bot + ${h}` : `Alert: ${h}`;
+      $('cartBarSub').textContent = `Send to ${h}`;
+      $('placeOrderText').textContent = state.payment === 'ABA KHQR' ? 'Pay with ABA KHQR →' : `Place Order & Alert ${h}`;
+      $('telegramSendLink').querySelector('span').textContent = `Send Alert to ${h}`;
+      $('confirmHelpText').textContent = I18N[state.lang].confirmHelp.replace('{handle}', h);
+    }
+
+    function applyLang() {
+      const t = I18N[state.lang];
+      $('langToggle').textContent = state.lang === 'en' ? 'ខ្មែរ' : 'EN';
+      $('heroTitle').textContent = t.heroTitle;
+      $('heroSub').innerHTML = `${t.heroSub}<strong>${displayHandle()}</strong>.`;
+      $('cartBarLabel').textContent = t.viewOrder;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (t[k]) el.textContent = t[k];
+      });
+      renderCategories();
+      renderMenu();
+      updateAlertLabels();
+    }
+
+    function renderCategories() {
+      const wrap = $('categoryTabs');
+      wrap.innerHTML = CATEGORIES.map(cat => {
+        const count = cat.id === 'all' ? MENU_ITEMS.length : MENU_ITEMS.filter(i => i.category === cat.id).length;
+        return `<button type="button" data-cat="${cat.id}" class="cat-btn ${state.category === cat.id ? 'active' : ''}">${state.lang === 'en' ? cat.en : cat.km}<span class="cnt">(${count})</span></button>`;
+      }).join('');
+      wrap.querySelectorAll('.cat-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.category = btn.getAttribute('data-cat');
+        haptic('light');
+        renderCategories();
+        renderMenu();
+      }));
+    }
+
+    const qtyInCart = (id) => state.cart.filter(c => c.itemId === id).reduce((s, c) => s + c.qty, 0);
+
+    function renderMenu() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = MENU_ITEMS.filter(i => {
+        const okCat = state.category === 'all' || i.category === state.category;
+        const okQ = !q || i.name.toLowerCase().includes(q) || i.nameKm.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q);
+        return okCat && okQ;
+      });
+      $('menuCount').textContent = `Showing ${filtered.length} drink${filtered.length === 1 ? '' : 's'}`;
+      const grid = $('menuGrid');
+      const empty = $('emptyState');
+      if (!filtered.length) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map((item, idx) => {
+        const inCart = qtyInCart(item.id);
+        const title = state.lang === 'en' ? item.name : item.nameKm;
+        const sub = state.lang === 'en' ? item.nameKm : item.name;
+        const eager = idx < 4 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
+        return `
+          <article data-id="${item.id}" class="card">
+            <div class="card-img-wrap">
+              <img src="${item.img}" alt="${item.name}" width="210" height="262" decoding="async" ${eager} />
+              ${item.badge ? `<span class="badge">${item.badge}</span>` : ''}
+              ${inCart > 0 ? `<span class="qty-badge">${inCart}</span>` : ''}
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">${title}</h3>
+              <p class="card-sub">${sub}</p>
+              <div class="card-foot">
+                <div>
+                  <span class="price-usd">${fmtUSD(item.price)}</span>
+                  <span class="price-khr">${fmtKHR(item.price)}</span>
+                </div>
+                <button type="button" data-quick="${item.id}" class="quick-add" aria-label="Add ${item.name}">+</button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+      grid.querySelectorAll('.card').forEach(card => card.addEventListener('click', () => openCustomizer(card.getAttribute('data-id'))));
+      grid.querySelectorAll('.quick-add').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCustomizer(btn.getAttribute('data-quick'));
+      }));
+    }
+
+    function openCustomizer(itemId) {
+      const item = MENU_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+      haptic('light');
+      state.activeItem = item;
+      state.draft = { size: 'regular', sweetness: '50%', ice: 'Normal Ice', milk: item.hasMilk ? 'fresh' : null, addons: [], qty: 1 };
+      $('custImg').src = item.img;
+      $('custImg').alt = item.name;
+      $('custBadge').textContent = item.badge || 'PICK MATCHA';
+      $('custName').textContent = state.lang === 'en' ? item.name : item.nameKm;
+      $('custDesc').textContent = state.lang === 'en' ? item.desc : item.descKm;
+      $('custNote').value = '';
+      $('milkSection').classList.toggle('hidden', !item.hasMilk);
+      renderCustomizerOptions();
+      $('customizerModal').classList.add('open');
+    }
+
+    function computeDraftUnit() {
+      if (!state.activeItem || !state.draft) return 0;
+      let total = state.activeItem.price;
+      const sz = SIZES.find(s => s.id === state.draft.size);
+      if (sz) total += sz.extra;
+      if (state.draft.milk) { const mk = MILKS.find(m => m.id === state.draft.milk); if (mk) total += mk.extra; }
+      state.draft.addons.forEach(aid => { const a = ADDONS.find(x => x.id === aid); if (a) total += a.extra; });
+      return total;
+    }
+
+    function renderCustomizerOptions() {
+      $('optSize').innerHTML = SIZES.map(s => `<button type="button" data-val="${s.id}" class="opt-btn active" style="width:100%;display:flex;align-items:center;justify-content:space-between;"><span>${s.label}</span><small style="margin:0;">Included</small></button>`).join('');
+      $('optSize').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.draft.size = b.dataset.val; haptic('light'); renderCustomizerOptions(); }));
+
+      $('sweetValueLabel').textContent = state.draft.sweetness;
+      $('optSweet').innerHTML = SWEETNESS.map(sw => `<button type="button" data-val="${sw}" class="opt-btn center solid ${state.draft.sweetness === sw ? 'active' : ''}">${sw}</button>`).join('');
+      $('optSweet').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.draft.sweetness = b.dataset.val; haptic('light'); renderCustomizerOptions(); }));
+
+      $('optIce').innerHTML = ICE_LEVELS.map(ice => `<button type="button" data-val="${ice}" class="opt-btn center ${state.draft.ice === ice ? 'active' : ''}">${ice}</button>`).join('');
+      $('optIce').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.draft.ice = b.dataset.val; haptic('light'); renderCustomizerOptions(); }));
+
+      if (state.activeItem.hasMilk) {
+        $('optMilk').innerHTML = MILKS.map(m => `<button type="button" data-val="${m.id}" class="opt-btn active" style="width:100%;display:flex;align-items:center;justify-content:space-between;"><span>${m.label}</span><small style="margin:0;">Included</small></button>`).join('');
+        $('optMilk').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.draft.milk = b.dataset.val; haptic('light'); renderCustomizerOptions(); }));
+      }
+
+      $('optAddons').innerHTML = ADDONS.map(a => {
+        const on = state.draft.addons.includes(a.id);
+        return `<button type="button" data-val="${a.id}" class="addon-btn ${on ? 'active' : ''}"><span class="addon-left"><span class="chk">${on ? '✓' : ''}</span>${a.label}</span><span>+${fmtUSD(a.extra)}</span></button>`;
+      }).join('');
+      $('optAddons').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        const v = b.dataset.val, i = state.draft.addons.indexOf(v);
+        if (i >= 0) state.draft.addons.splice(i, 1); else state.draft.addons.push(v);
+        haptic('light'); renderCustomizerOptions();
+      }));
+
+      $('custQty').textContent = state.draft.qty;
+      $('custPriceBtn').textContent = fmtUSD(computeDraftUnit() * state.draft.qty);
+    }
+
+    function addDraftToCart() {
+      if (!state.activeItem || !state.draft) return;
+      const note = $('custNote').value.trim();
+      const sz = SIZES.find(s => s.id === state.draft.size);
+      const mk = state.draft.milk ? MILKS.find(m => m.id === state.draft.milk) : null;
+      const addons = state.draft.addons.map(id => ADDONS.find(a => a.id === id)?.label).filter(Boolean);
+      const unitPrice = computeDraftUnit();
+      const sig = JSON.stringify([state.activeItem.id, state.draft.size, state.draft.sweetness, state.draft.ice, state.draft.milk, [...state.draft.addons].sort(), note]);
+      const existing = state.cart.find(c => c.sig === sig);
+      if (existing) existing.qty += state.draft.qty;
+      else state.cart.push({ uid: 'ci_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), sig, itemId: state.activeItem.id, name: state.activeItem.name, img: state.activeItem.img, size: sz ? sz.label : '12 oz (Standard)', sweetness: state.draft.sweetness, ice: state.draft.ice, milk: mk ? mk.label : '', addons, note, unitPrice, qty: state.draft.qty });
+      saveJSON(STORAGE_KEYS.cart, state.cart);
+      $('customizerModal').classList.remove('open');
+      haptic('medium');
+      showToast(`Added ${state.draft.qty}× ${state.activeItem.name}`);
+      updateCartUI();
+      renderMenu();
+    }
+
+    function getTotals() {
+      const subtotal = state.cart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+      const delivery = state.cart.length && state.fulfillment === 'delivery' ? DELIVERY_FEE : 0;
+      return { subtotal, delivery, total: subtotal + delivery, count: state.cart.reduce((s, c) => s + c.qty, 0) };
+    }
+
+    function updateCartUI() {
+      const { subtotal, delivery, total, count } = getTotals();
+      $('cartBar').classList.toggle('show', count > 0);
+      $('cartBarCount').textContent = count;
+      $('cartBarTotal').textContent = fmtUSD(total);
+      $('cartBarKhr').textContent = fmtKHR(total);
+      $('billSubtotal').textContent = fmtUSD(subtotal);
+      $('billDelivery').textContent = fmtUSD(delivery);
+      $('billTotal').textContent = fmtUSD(total);
+      $('billTotalKhr').textContent = fmtKHR(total);
+
+      document.querySelectorAll('.fulfill-btn, .cart-fulfill-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === state.fulfillment));
+      $('deliveryAddressGroup').classList.toggle('hidden', state.fulfillment !== 'delivery');
+      $('pickupTimeGroup').classList.toggle('hidden', state.fulfillment !== 'pickup');
+      document.querySelectorAll('.pay-btn').forEach(b => b.classList.toggle('active', b.dataset.pay === state.payment));
+      $('checkoutKhqrBox').classList.toggle('hidden', state.payment !== 'ABA KHQR');
+      $('placeOrderText').textContent = state.payment === 'ABA KHQR'
+        ? 'Pay with ABA KHQR →'
+        : `Place Order & Alert ${displayHandle()}`;
+
+      const list = $('cartItemsList');
+      if (!state.cart.length) {
+        list.innerHTML = `<div class="empty" style="padding:24px;"><p class="sub">Your cart is empty.</p></div>`;
+      } else {
+        list.innerHTML = state.cart.map(c => {
+          const tags = [c.size, `Sweet ${c.sweetness}`, c.ice, c.milk, ...c.addons].filter(Boolean).join(' • ');
+          return `
+            <div class="cart-item">
+              <img src="${c.img}" alt="${c.name}" width="58" height="74" decoding="async" />
+              <div class="ci-body">
+                <div class="ci-top">
+                  <h4 class="ci-title">${c.name}</h4>
+                  <button type="button" data-del="${c.uid}" class="ci-del" aria-label="Remove">×</button>
+                </div>
+                <p class="ci-meta">${tags}</p>
+                ${c.note ? `<p class="ci-note">"${c.note}"</p>` : ''}
+                <div class="ci-foot">
+                  <span class="ci-price">${fmtUSD(c.unitPrice * c.qty)}</span>
+                  <div class="stepper sm">
+                    <button type="button" data-dec="${c.uid}" class="step-btn">−</button>
+                    <span class="step-val" style="font-size:12px;">${c.qty}</span>
+                    <button type="button" data-inc="${c.uid}" class="step-btn">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+        list.querySelectorAll('[data-inc]').forEach(b => b.addEventListener('click', () => {
+          const it = state.cart.find(x => x.uid === b.dataset.inc);
+          if (it) { it.qty++; saveJSON(STORAGE_KEYS.cart, state.cart); updateCartUI(); renderMenu(); }
+        }));
+        list.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', () => {
+          const idx = state.cart.findIndex(x => x.uid === b.dataset.dec);
+          if (idx >= 0) { state.cart[idx].qty--; if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1); saveJSON(STORAGE_KEYS.cart, state.cart); updateCartUI(); renderMenu(); }
+        }));
+        list.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+          state.cart = state.cart.filter(x => x.uid !== b.dataset.del); saveJSON(STORAGE_KEYS.cart, state.cart); updateCartUI(); renderMenu();
+        }));
+      }
+      $('historyDot').classList.toggle('hidden', state.history.length === 0);
+    }
+
+    function buildOrderReceipt(o) {
+      const lines = [
+        `NEW ORDER — PICK MATCHA (${o.id})`,
+        `Web: pickmatcha.com`,
+        `Time: ${o.time}`,
+        `------------------------`,
+        `Customer: ${o.customerName}`,
+        `Phone: ${o.phone}`,
+        `Type: ${o.fulfillment === 'delivery' ? 'Delivery' : 'Pickup'}`,
+        o.fulfillment === 'delivery' ? `Address: ${o.address}` : `Pickup Time: ${o.pickupTime}`,
+        `Payment: ${o.payment}`,
+      ];
+      if (o.orderNote) lines.push(`Note: ${o.orderNote}`);
+      lines.push(`------------------------`, `ITEMS (${o.itemCount}):`);
+      o.items.forEach((c, i) => {
+        lines.push(`${i + 1}. ${c.qty}x ${c.name} (${c.size}) — ${fmtUSD(c.unitPrice * c.qty)}`);
+        lines.push(`   ${[`Sweet ${c.sweetness}`, c.ice, c.milk, ...c.addons].filter(Boolean).join(', ')}`);
+        if (c.note) lines.push(`   Note: ${c.note}`);
+      });
+      lines.push(`------------------------`, `Subtotal: ${fmtUSD(o.subtotal)}`);
+      if (o.delivery > 0) lines.push(`Delivery: ${fmtUSD(o.delivery)}`);
+      lines.push(`TOTAL: ${fmtUSD(o.total)} (~${fmtKHR(o.total)})`);
+      return lines.join('\n');
+    }
+
+    async function placeOrder() {
+      const err = $('checkoutError');
+      err.classList.add('hidden');
+      if (!state.cart.length) { err.textContent = 'Please add at least one drink to your order.'; err.classList.remove('hidden'); return; }
+      const customerName = $('custNameInput').value.trim();
+      const phone = $('custPhoneInput').value.trim();
+      const address = $('custAddressInput').value.trim();
+      const pickupTime = $('pickupTimeInput').value;
+      const orderNote = $('orderNoteInput').value.trim();
+      if (!customerName || !phone) { err.textContent = 'Please enter your name and phone number.'; err.classList.remove('hidden'); return; }
+      if (state.fulfillment === 'delivery' && !address) { err.textContent = 'Please enter your delivery address or Google Maps link.'; err.classList.remove('hidden'); return; }
+
+      const totals = getTotals();
+      const now = new Date();
+      const id = 'PM-' + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + Math.floor(1000 + Math.random() * 9000);
+      const order = { id, time: now.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), customerName, phone, fulfillment: state.fulfillment, address, pickupTime, payment: state.payment, orderNote, items: state.cart.map(c => ({ ...c })), itemCount: totals.count, subtotal: totals.subtotal, delivery: totals.delivery, total: totals.total };
+      if (order.payment === 'ABA KHQR') {
+        state.pendingOrder = order;
+        $('abaOrderRef').textContent = `Order ${order.id} • Scan or save QR to pay first, then tap "I've Paid".`;
+        $('abaPayAmount').textContent = fmtUSD(order.total);
+        $('abaPayKhr').textContent = `(${fmtKHR(order.total)})`;
+        const abaLink = $('openAbaLink');
+        if (state.settings.abaPayLink && state.settings.abaPayLink.startsWith('https://')) {
+          abaLink.href = state.settings.abaPayLink;
+          abaLink.classList.remove('hidden');
+        } else {
+          abaLink.classList.add('hidden');
+        }
+        $('cartModal').classList.remove('open');
+        $('abaModal').classList.add('open');
+        haptic('light');
+        return;
+      }
+
+      await finalizeOrder(order);
+    }
+
+    
+    async function finalizeOrder(order) {
+      const receipt = buildOrderReceipt(order);
+      order.receipt = receipt;
+      state.lastReceiptText = receipt;
+      state.history.unshift(order);
+      if (state.history.length > 20) state.history.pop();
+      saveJSON(STORAGE_KEYS.history, state.history);
+
+      const handle = cleanHandle(state.settings.tgHandle);
+      $('telegramSendLink').href = `https://t.me/${encodeURIComponent(handle)}?text=${encodeURIComponent(receipt)}`;
+      $('confirmOrderId').textContent = `Order ID: ${order.id} • ${fmtUSD(order.total)} (${fmtKHR(order.total)})`;
+      $('orderReceiptPre').textContent = receipt;
+      $('confirmKhqrBox').classList.toggle('hidden', !String(order.payment).startsWith('ABA KHQR'));
+
+      const wh = $('webhookStatus');
+      wh.classList.add('hidden');
+      const activeWebhook = (state.settings.webhookUrl || '').trim() || '/api/order';
+      if (activeWebhook.startsWith('https://') || activeWebhook.startsWith('/')) {
+        wh.classList.remove('hidden');
+        wh.textContent = 'Sending instant bot alert...';
+        try {
+          const r = await fetch(activeWebhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...order, telegramHandle: '@' + handle, source: 'pickmatcha.com' }) });
+          wh.textContent = r.ok ? 'Bot alert sent automatically!' : 'Use button below to send via Telegram.';
+        } catch (e) {
+          wh.textContent = 'Use button below to send alert directly to ' + displayHandle();
+        }
+      }
+
+      $('abaModal').classList.remove('open');
+      $('cartModal').classList.remove('open');
+      $('confirmModal').classList.add('open');
+      haptic('medium');
+      state.pendingOrder = null;
+      state.cart = [];
+      saveJSON(STORAGE_KEYS.cart, state.cart);
+      updateCartUI();
+      renderMenu();
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Order receipt copied!')).catch(() => fallbackCopy(text));
+      } else fallbackCopy(text);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('Order receipt copied!'); } catch (e) { showToast('Please copy receipt manually.'); }
+      document.body.removeChild(ta);
+    }
+
+    function renderHistory() {
+      const wrap = $('historyList');
+      if (!state.history.length) { wrap.innerHTML = `<div class="empty" style="padding:24px;"><p class="sub">No orders yet. Submitted orders appear here.</p></div>`; return; }
+      const h = cleanHandle(state.settings.tgHandle);
+      wrap.innerHTML = state.history.map(o => {
+        const url = `https://t.me/${encodeURIComponent(h)}?text=${encodeURIComponent(o.receipt || buildOrderReceipt(o))}`;
+        return `
+          <div class="box" style="gap:7px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;"><strong>${o.id}</strong><span style="color:var(--muted);">${o.time}</span></div>
+            <div style="font-size:12px;color:var(--muted);">${o.itemCount} item${o.itemCount === 1 ? '' : 's'} • ${o.fulfillment === 'delivery' ? 'Delivery' : 'Pickup'} • <strong style="color:var(--matcha);">${fmtUSD(o.total)}</strong></div>
+            <div class="grid-2" style="margin-top:2px;">
+              <a href="${url}" target="_blank" rel="noopener" class="btn-tg" style="padding:8px;font-size:11.5px;">Send to @${h}</a>
+              <button type="button" data-copy-id="${o.id}" class="btn-sec">Copy</button>
+            </div>
+          </div>`;
+      }).join('');
+      wrap.querySelectorAll('[data-copy-id]').forEach(b => b.addEventListener('click', () => {
+        const o = state.history.find(x => x.id === b.dataset.copyId);
+        if (o) copyText(o.receipt || buildOrderReceipt(o));
+      }));
+    }
+
+    // Wire events
+    $('langToggle').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'km' : 'en'; haptic('light'); applyLang(); });
+    $('searchInput').addEventListener('input', (e) => { state.search = e.target.value; renderMenu(); });
+    $('resetFilterBtn').addEventListener('click', () => { state.search = ''; state.category = 'all'; $('searchInput').value = ''; renderCategories(); renderMenu(); });
+    document.querySelectorAll('.fulfill-btn, .cart-fulfill-btn').forEach(b => b.addEventListener('click', () => { state.fulfillment = b.dataset.mode; haptic('light'); updateCartUI(); }));
+    document.querySelectorAll('.pay-btn').forEach(b => b.addEventListener('click', () => { state.payment = b.dataset.pay; haptic('light'); updateCartUI(); }));
+    $('closeCustomizer').addEventListener('click', () => $('customizerModal').classList.remove('open'));
+    $('custQtyMinus').addEventListener('click', () => { if (state.draft && state.draft.qty > 1) { state.draft.qty--; renderCustomizerOptions(); } });
+    $('custQtyPlus').addEventListener('click', () => { if (state.draft && state.draft.qty < 20) { state.draft.qty++; renderCustomizerOptions(); } });
+    $('addToCartBtn').addEventListener('click', addDraftToCart);
+    $('openCartBtn').addEventListener('click', () => { haptic('light'); updateCartUI(); $('cartModal').classList.add('open'); });
+    $('closeCart').addEventListener('click', () => $('cartModal').classList.remove('open'));
+    $('placeOrderBtn').addEventListener('click', placeOrder);
+    $('copyReceiptBtn').addEventListener('click', () => copyText(state.lastReceiptText || $('orderReceiptPre').textContent));
+    $('closeConfirm').addEventListener('click', () => $('confirmModal').classList.remove('open'));
+    $('closeAba').addEventListener('click', () => { $('abaModal').classList.remove('open'); $('cartModal').classList.add('open'); });
+    $('backToCartBtn').addEventListener('click', () => { $('abaModal').classList.remove('open'); $('cartModal').classList.add('open'); });
+    $('copyAbaAmt').addEventListener('click', () => {
+      if (state.pendingOrder) { copyText(state.pendingOrder.total.toFixed(2)); showToast('Amount copied: $' + state.pendingOrder.total.toFixed(2)); }
+    });
+    $('confirmPaidBtn').addEventListener('click', () => {
+      if (state.pendingOrder) {
+        state.pendingOrder.payment = 'ABA KHQR (Paid — slip attached)';
+        finalizeOrder(state.pendingOrder);
+      }
+    });
+
+    document.querySelectorAll('[data-copy-acct]').forEach(b => b.addEventListener('click', () => { copyText(b.dataset.copyAcct); showToast('Account copied: ' + b.dataset.copyAcct); }));
+    $('settingsBtn').addEventListener('click', () => { $('webhookUrlInput').value = state.settings.webhookUrl || ''; $('abaPayLinkInput').value = state.settings.abaPayLink || ''; $('tgHandleInput').value = displayHandle(); $('settingsModal').classList.add('open'); });
+    $('closeSettings').addEventListener('click', () => $('settingsModal').classList.remove('open'));
+    $('saveSettingsBtn').addEventListener('click', () => {
+      state.settings = { webhookUrl: $('webhookUrlInput').value.trim(), abaPayLink: $('abaPayLinkInput').value.trim(), tgHandle: '@' + cleanHandle($('tgHandleInput').value) };
+      saveJSON(STORAGE_KEYS.settings, state.settings);
+      applyLang();
+      $('settingsModal').classList.remove('open');
+      showToast('Alert settings saved!');
+    });
+    $('historyBtn').addEventListener('click', () => { renderHistory(); $('historyModal').classList.add('open'); });
+    $('closeHistory').addEventListener('click', () => $('historyModal').classList.remove('open'));
+    document.querySelectorAll('.sheet').forEach(sh => sh.addEventListener('click', (e) => { if (e.target === sh) sh.classList.remove('open'); }));
+
+    applyLang();
+    updateCartUI();
+  </script>
+</body>
+</html>
