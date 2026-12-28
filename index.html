@@ -606,7 +606,7 @@
         </div>
         <div>
           <div class="opt-hdr"><strong data-i18n="ice">Ice Level</strong></div>
-          <div class="grid-4" id="optIce"></div>
+          <div id="optIce"></div>
         </div>
         <div id="milkSection">
           <div class="opt-hdr"><strong data-i18n="milk">Milk Choice</strong></div>
@@ -886,14 +886,14 @@
     const STORAGE_KEYS = { cart: 'pm_cart_v1', history: 'pm_history_v1', settings: 'pm_settings_v1' };
 
     const MENU_ITEMS = [
-      { id: 'tiramisu-matcha', name: 'Tiramisu Matcha Latte', nameKm: 'ម៉ាត់ឆា ធីរ៉ាមីស៊ូ ឡាតេ', category: 'matcha', price: 3.50, badge: 'Best Seller', img: 'images/56806.webp', desc: 'Ceremonial matcha layered with chilled milk, velvety mascarpone cream, cocoa dusting & ladyfinger biscuit.', descKm: 'ម៉ាត់ឆាគុណភាពខ្ពស់ ស្រទាប់ទឹកដោះគោ គ្រីមម៉ាស្កាប៉ូន ម្សៅកាកាវ និងនំ Ladyfinger។', hasMilk: true },
-      { id: 'salt-coffee', name: 'Salt Coffee', nameKm: 'កាហ្វេគ្រីមប្រៃ', category: 'coffee-tea', price: 2.75, badge: 'Popular', img: 'images/56808.webp', desc: 'Bold Vietnamese Phin-brewed coffee topped with rich salted cream foam & fine cocoa powder.', descKm: 'កាហ្វេហ្វីនវៀតណាមឈ្ងុយឆ្ងាញ់ គ្របដោយគ្រីមប្រៃ និងម្សៅកាកាវ។', hasMilk: true },
+      { id: 'tiramisu-matcha', name: 'Tiramisu Matcha Latte', nameKm: 'ម៉ាត់ឆា ធីរ៉ាមីស៊ូ ឡាតេ', category: 'matcha', price: 3.50, badge: 'Signature', img: 'images/56806.webp', desc: 'Ceremonial matcha layered with chilled milk, velvety mascarpone cream & rich cocoa dusting.', descKm: 'ម៉ាត់ឆាគុណភាពខ្ពស់ ស្រទាប់ទឹកដោះគោ គ្រីមម៉ាស្កាប៉ូន និងម្សៅកាកាវ។', hasMilk: true },
+      { id: 'salt-coffee', name: 'Salt Coffee', nameKm: 'កាហ្វេគ្រីមប្រៃ', category: 'coffee-tea', price: 2.75, badge: 'Signature', img: 'images/56808.webp', desc: 'Bold Vietnamese Phin-brewed coffee topped with rich salted cream foam & fine cocoa powder.', descKm: 'កាហ្វេហ្វីនវៀតណាមឈ្ងុយឆ្ងាញ់ គ្របដោយគ្រីមប្រៃ និងម្សៅកាកាវ។', hasMilk: true },
       { id: 'pure-matcha', name: 'Pure Matcha', nameKm: 'ម៉ាត់ឆាសុទ្ធទឹកកក', category: 'matcha', price: 2.75, badge: 'Zero Milk', img: 'images/56809.webp', desc: 'Clean, vibrant whisked ceremonial matcha poured over crystal ice. Naturally refreshing.', descKm: 'ម៉ាត់ឆាសុទ្ធកិនថ្មីៗ ត្រជាក់ស្រស់ស្រាយ គ្មានទឹកដោះគោ។', hasMilk: false },
       { id: 'strawberry-matcha', name: 'Strawberry Matcha Latte', nameKm: 'ស្ត្រប៊ឺរី ម៉ាត់ឆា ឡាតេ', category: 'fruity', price: 3.50, badge: 'Fan Favorite', img: 'images/56811.webp', desc: 'House strawberry puree layered with silky milk, whisked matcha & diced fresh strawberries.', descKm: 'ស្ត្រប៊ឺរីស្រស់ ទឹកដោះគោស្រាល និងម៉ាត់ឆាពីលើ តុបតែងដោយស្ត្រប៊ឺរីហាន់តូចៗ។', hasMilk: true },
       { id: 'biscoff-matcha', name: 'Biscoff Matcha', nameKm: 'ប៊ីសខូហ្វ ម៉ាត់ឆា', category: 'fruity', price: 3.50, badge: 'New', img: 'images/56812.webp', desc: 'Caramelized Biscoff spread swirl, creamy milk, whisked matcha, crushed crumbles & Lotus biscuit.', descKm: 'ទឹកប៊ីសខូហ្វក្រអូបឈ្ងុយ ទឹកដោះគោ ម៉ាត់ឆា កម្ទេចនំ និងនំ Lotus។', hasMilk: true },
       { id: 'honey-lemon-tea', name: 'Honey Lemon Tea', nameKm: 'តែក្រូចឆ្មារទឹកឃ្មុំ', category: 'coffee-tea', price: 2.75, badge: 'Refreshing', img: 'images/56813.webp', desc: 'Cold-shocked fragrant jasmine tea blended with sweet honey & fresh sliced lemon.', descKm: 'តែផ្កាម្លិះក្លិនក្រអូបឈ្ងុយ លាយទឹកឃ្មុំ និងចំណិតក្រូចឆ្មារស្រស់។', hasMilk: false },
       { id: 'double-matcha', name: 'Double Matcha', nameKm: 'ម៉ាត់ឆាទ្វេដង', category: 'matcha', price: 3.50, badge: 'Extra Bold', img: 'images/56817.webp', desc: 'Double-strength whisked matcha finished with airy matcha cream foam & ceremonial powder.', descKm: 'ម៉ាត់ឆាទ្វេដងរសជាតិដិតឈ្ងុយ បន្ថែមគ្រីមម៉ាត់ឆា និងរោយម្សៅពីលើ។', hasMilk: true },
-      { id: 'blue-cloud-matcha', name: 'Blue Cloud Matcha', nameKm: 'ប្លូខ្លោដ ម៉ាត់ឆា', category: 'fruity', price: 3.50, badge: 'Signature', img: 'images/56821.webp', desc: 'Matcha green base with fluffy milk clouds and pastel blue cream foam dusted with matcha.', descKm: 'ម៉ាត់ឆាស្រទាប់ក្រោម ទឹកដោះគោពពក និងគ្រីមពណ៌ខៀវផ្ទៃមេឃពីលើ។', hasMilk: true },
+      { id: 'blue-cloud-matcha', name: 'Blue Cloud Matcha', nameKm: 'ប្លូខ្លោដ ម៉ាត់ឆា', category: 'fruity', price: 3.50, badge: 'Best Seller', img: 'images/56821.webp', desc: 'Matcha green base with fluffy milk clouds and pastel blue cream foam dusted with matcha.', descKm: 'ម៉ាត់ឆាស្រទាប់ក្រោម ទឹកដោះគោពពក និងគ្រីមពណ៌ខៀវផ្ទៃមេឃពីលើ។', hasMilk: true },
     ];
 
     const CATEGORIES = [
@@ -904,14 +904,13 @@
     ];
     const SIZES = [{ id: 'regular', label: '12 oz (Standard)', extra: 0 }];
     const SWEETNESS = ['0%', '25%', '50%', '75%', '100%'];
-    const ICE_LEVELS = ['No Ice', 'Less Ice', 'Normal Ice', 'Extra Ice'];
+    const ICE_LEVELS = ['Normal Ice'];
     const MILKS = [{ id: 'fresh', label: 'Fresh Milk', extra: 0 }];
     const ADDONS = [
       { id: 'extra-matcha', label: 'Extra Matcha Shot', extra: 0.75 },
       { id: 'salted-cream', label: 'Salted Cream Foam', extra: 0.50 },
       { id: 'tiramisu-cream', label: 'Tiramisu Cream', extra: 0.75 },
       { id: 'biscoff-crumble', label: 'Biscoff Crumble', extra: 0.50 },
-      { id: 'coconut-jelly', label: 'Matcha Coconut Jelly', extra: 0.50 },
     ];
 
     const I18N = {
@@ -1105,7 +1104,7 @@
       $('optSweet').innerHTML = SWEETNESS.map(sw => `<button type="button" data-val="${sw}" class="opt-btn center solid ${state.draft.sweetness === sw ? 'active' : ''}">${sw}</button>`).join('');
       $('optSweet').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.draft.sweetness = b.dataset.val; haptic('light'); renderCustomizerOptions(); }));
 
-      $('optIce').innerHTML = ICE_LEVELS.map(ice => `<button type="button" data-val="${ice}" class="opt-btn center ${state.draft.ice === ice ? 'active' : ''}">${ice}</button>`).join('');
+      $('optIce').innerHTML = ICE_LEVELS.map(ice => `<button type="button" data-val="${ice}" class="opt-btn active" style="width:100%;display:flex;align-items:center;justify-content:space-between;"><span>${ice}</span><small style="margin:0;">Included</small></button>`).join('');
       $('optIce').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.draft.ice = b.dataset.val; haptic('light'); renderCustomizerOptions(); }));
 
       if (state.activeItem.hasMilk) {
