@@ -87,6 +87,24 @@
       background: var(--timber); border: 2px solid var(--cream);
     }
 
+    
+    .dot.closed { background: #EF4444; }
+    .hours-banner {
+      border-radius: 16px; background: #FEF2F2; border: 1px solid #FECACA;
+      color: #991B1B; padding: 10px 13px; font-size: 12px; line-height: 1.45;
+      display: flex; align-items: flex-start; gap: 9px;
+    }
+    .hours-banner.preorder {
+      background: #FFF7E6; border-color: #F6D8A4; color: #7C4A03;
+    }
+    .hours-banner .hb-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #EF4444;
+      margin-top: 5px; flex-shrink: 0;
+    }
+    .hours-banner.preorder .hb-dot { background: #F59E0B; }
+    .hours-banner strong { color: inherit; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
     /* Main */
     .main { padding: 14px 16px 8px; display: flex; flex-direction: column; gap: 16px; }
 
@@ -485,7 +503,7 @@
             <span class="domain-pill">pickmatcha.com</span>
           </div>
           <div class="brand-sub">
-            <span class="dot"></span>
+            <span id="storeDot" class="dot"></span>
             <span id="headerSubtitle">@pickmatcha1212 • Siem Reap</span>
           </div>
         </div>
@@ -511,6 +529,11 @@
     </header>
 
     <main class="main">
+      <div id="hoursBanner" class="hours-banner hidden">
+        <span class="hb-dot"></span>
+        <div id="hoursBannerText"></div>
+      </div>
+
       <section class="hero">
         <div class="hero-copy">
           <p id="greetingPill" class="hero-pill">Telegram Mini App • Instant Order Alert</p>
@@ -556,7 +579,7 @@
       </div>
 
       <footer class="footer">
-        <div><strong>PICK MATCHA</strong> • <a href="https://pickmatcha.netlify.app/" target="_blank" rel="noopener">pickmatcha.com</a></div>
+        <div><strong>PICK MATCHA</strong> • <a href="https://pickmatcha.com" target="_blank" rel="noopener">pickmatcha.com</a></div>
         <div>Orders &amp; alerts sent directly to Telegram <a href="https://t.me/pickmatcha1212" target="_blank" rel="noopener">@pickmatcha1212</a></div>
       </footer>
     </main>
@@ -857,6 +880,28 @@
           <label for="tgHandleInput">Order Telegram Username</label>
           <input id="tgHandleInput" type="text" class="input" value="@pickmatcha1212" />
         </div>
+                <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px;">
+          <div style="font-size:12px;font-weight:800;color:var(--charcoal);">Shop Hours &amp; Holiday Mode (Mon–Sat, 7AM–4PM)</div>
+          <div class="field">
+            <label for="storeOverrideSelect">Temporary Shop Status</label>
+            <select id="storeOverrideSelect" class="input">
+              <option value="auto">Auto (Mon–Sat, 7:00 AM – 4:00 PM)</option>
+              <option value="open">Force Open Now</option>
+              <option value="closed">Temporarily Closed (Holiday / Day Off)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="closedModeSelect">When Shop Is Closed</label>
+            <select id="closedModeSelect" class="input">
+              <option value="preorder">Allow Pre-order for next open day</option>
+              <option value="block">Disable Order button (No orders)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="closedMsgInput">Optional Holiday Note</label>
+            <input id="closedMsgInput" type="text" class="input" placeholder="e.g. Closed for holiday — see you Monday!" />
+          </div>
+        </div>
         <button id="saveSettingsBtn" type="button" class="btn-primary" style="width:100%;">Save Alert Settings</button>
       </div>
     </div>
@@ -883,6 +928,88 @@
   <script>
     const KHR_RATE = 4100;
     const DELIVERY_FEE = 0.50;
+    // Store hours: Mon–Sat, 7:00 AM – 4:00 PM (Cambodia time UTC+7), Pre-order allowed when closed
+    const STORE_HOURS = { openHour: 7, closeHour: 16, openDays: [1, 2, 3, 4, 5, 6] }; // 0=Sun .. 6=Sat
+
+    function getCambodiaNow() {
+      const now = new Date();
+      const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
+      return new Date(utcMs + 7 * 3600000);
+    }
+
+    function getStoreStatus() {
+      const kh = getCambodiaNow();
+      const day = kh.getDay();
+      const mins = kh.getHours() * 60 + kh.getMinutes();
+      const openMins = STORE_HOURS.openHour * 60;
+      const closeMins = STORE_HOURS.closeHour * 60;
+      const isOpenDay = STORE_HOURS.openDays.includes(day);
+      const autoOpen = isOpenDay && mins >= openMins && mins < closeMins;
+
+      const override = state.settings.storeOverride || 'auto';
+      const isOpen = override === 'open' ? true : override === 'closed' ? false : autoOpen;
+      const closedMode = state.settings.closedMode || 'preorder';
+      const canOrder = isOpen || closedMode === 'preorder';
+
+      let nextEn = 'today at 7:00 AM';
+      let nextKm = 'ថ្ងៃនេះ ម៉ោង 7:00 AM';
+      if (isOpenDay && mins < openMins) {
+        nextEn = 'today at 7:00 AM';
+        nextKm = 'ថ្ងៃនេះ ម៉ោង 7:00 AM';
+      } else if ((day === 6 && mins >= closeMins) || day === 0) {
+        nextEn = 'Monday at 7:00 AM';
+        nextKm = 'ថ្ងៃចន្ទ ម៉ោង 7:00 AM';
+      } else if (!autoOpen) {
+        nextEn = 'tomorrow at 7:00 AM';
+        nextKm = 'ស្អែក ម៉ោង 7:00 AM';
+      }
+      return { isOpen, isPreOrder: !isOpen && canOrder, canOrder, override, closedMode, nextEn, nextKm };
+    }
+
+    function updateStoreStatus() {
+      const st = getStoreStatus();
+      const dot = $('storeDot');
+      const sub = $('headerSubtitle');
+      const banner = $('hoursBanner');
+      const bannerText = $('hoursBannerText');
+      const placeBtn = $('placeOrderBtn');
+      const placeText = $('placeOrderText');
+      const customNote = (state.settings.closedMsg || '').trim();
+
+      if (dot) dot.classList.toggle('closed', !st.isOpen);
+      if (sub) {
+        if (st.isOpen) {
+          sub.textContent = state.lang === 'km'
+            ? `បើកហាង • 7AM–4PM (ចន្ទ–សៅរ៍)`
+            : `Open Now • 7AM–4PM (Mon–Sat)`;
+        } else {
+          sub.textContent = state.lang === 'km'
+            ? `បិទហាង • បើកវិញ ${st.nextKm}`
+            : `Closed • Opens ${st.nextEn}`;
+        }
+      }
+      if (banner && bannerText) {
+        banner.classList.toggle('hidden', st.isOpen);
+        banner.classList.toggle('preorder', !st.isOpen && st.canOrder);
+        if (!st.isOpen) {
+          const extra = customNote ? `<br/><span>${customNote}</span>` : '';
+          if (st.canOrder) {
+            bannerText.innerHTML = state.lang === 'km'
+              ? `<strong>🔴 ហាងបិទហើយឥឡូវនេះ</strong> (ចន្ទ–សៅរ៍ 7:00 AM – 4:00 PM)។ បើកវិញ <strong>${st.nextKm}</strong> — អ្នកអាច <strong>Pre-order</strong> ទុកមុនបាន!${extra}`
+              : `<strong>🔴 Closed now</strong> (Mon–Sat, 7:00 AM – 4:00 PM). Opens <strong>${st.nextEn}</strong> — <strong>pre-orders are open</strong>!${extra}`;
+          } else {
+            bannerText.innerHTML = state.lang === 'km'
+              ? `<strong>🔴 ហាងបិទហើយឥឡូវនេះ</strong> (ចន្ទ–សៅរ៍ 7:00 AM – 4:00 PM)។ សូមកុម្ម៉ង់ម្តងទៀតពេលបើកវិញ <strong>${st.nextKm}</strong>។${extra}`
+              : `<strong>🔴 Closed now</strong> (Mon–Sat, 7:00 AM – 4:00 PM). Ordering reopens <strong>${st.nextEn}</strong>.${extra}`;
+          }
+        }
+      }
+      if (placeBtn) placeBtn.disabled = !st.canOrder;
+      if (placeText && !st.canOrder) {
+        placeText.textContent = state.lang === 'km' ? `ហាងបិទ (បើក ${st.nextKm})` : `Shop Closed (Opens ${st.nextEn})`;
+      }
+    }
+
     const STORAGE_KEYS = { cart: 'pm_cart_v1', history: 'pm_history_v1', settings: 'pm_settings_v1' };
 
     const MENU_ITEMS = [
@@ -951,7 +1078,7 @@
       lang: 'en', category: 'all', search: '', fulfillment: 'pickup', payment: 'ABA KHQR',
       cart: loadJSON(STORAGE_KEYS.cart, []),
       history: loadJSON(STORAGE_KEYS.history, []),
-      settings: loadJSON(STORAGE_KEYS.settings, { tgHandle: '@pickmatcha1212', webhookUrl: '/api/order', abaPayLink: '' }),
+      settings: loadJSON(STORAGE_KEYS.settings, { tgHandle: '@pickmatcha1212', webhookUrl: '/api/order', abaPayLink: '', storeOverride: 'auto', closedMode: 'preorder', closedMsg: '' }),
       activeItem: null, draft: null, lastReceiptText: '', pendingOrder: null,
     };
     const displayHandle = () => '@' + cleanHandle(state.settings.tgHandle);
@@ -986,7 +1113,7 @@
 
     function updateAlertLabels() {
       const h = displayHandle();
-      $('headerSubtitle').textContent = `${h} • Siem Reap`;
+      updateStoreStatus();
       $('alertModeBadge').textContent = state.settings.webhookUrl ? `Auto-Bot + ${h}` : `Alert: ${h}`;
       $('cartBarSub').textContent = `Send to ${h}`;
       $('placeOrderText').textContent = state.payment === 'ABA KHQR' ? 'Pay with ABA KHQR →' : `Place Order & Alert ${h}`;
@@ -1167,11 +1294,19 @@
       $('pickupTimeGroup').classList.toggle('hidden', state.fulfillment !== 'pickup');
       document.querySelectorAll('.pay-btn').forEach(b => b.classList.toggle('active', b.dataset.pay === state.payment));
       $('checkoutKhqrBox').classList.toggle('hidden', state.payment !== 'ABA KHQR');
-      $('placeOrderText').textContent = state.payment === 'ABA KHQR'
-        ? 'Pay with ABA KHQR →'
-        : `Place Order & Alert ${displayHandle()}`;
+      const stBtn = getStoreStatus();
+      $('placeOrderBtn').disabled = !stBtn.canOrder;
+      $('placeOrderText').textContent = !stBtn.canOrder
+        ? (state.lang === 'km' ? `ហាងបិទ (បើក ${stBtn.nextKm})` : `Shop Closed (Opens ${stBtn.nextEn})`)
+        : (state.payment === 'ABA KHQR' ? (stBtn.isPreOrder ? 'Pre-Order • Pay ABA KHQR →' : 'Pay with ABA KHQR →') : (stBtn.isPreOrder ? `Pre-Order & Alert ${displayHandle()}` : `Place Order & Alert ${displayHandle()}`));
 
       const list = $('cartItemsList');
+      const stCheck = getStoreStatus();
+      if (!stCheck.canOrder) {
+        err.textContent = state.lang === 'km' ? `ហាងបិទឥឡូវនេះ — បើកវិញ ${stCheck.nextKm}` : `Shop is currently closed — opens ${stCheck.nextEn}.`;
+        err.classList.remove('hidden');
+        return;
+      }
       if (!state.cart.length) {
         list.innerHTML = `<div class="empty" style="padding:24px;"><p class="sub">Your cart is empty.</p></div>`;
       } else {
@@ -1215,9 +1350,9 @@
 
     function buildOrderReceipt(o) {
       const lines = [
-        `NEW ORDER — PICK MATCHA (${o.id})`,
+        o.isPreOrder ? `NEW PRE-ORDER — PICK MATCHA (${o.id})` : `NEW ORDER — PICK MATCHA (${o.id})`,
         `Web: pickmatcha.com`,
-        `Time: ${o.time}`,
+        `Time: ${o.time}` + (o.isPreOrder ? `\nStatus: Pre-order (${o.reopenLabel})` : ''),
         `------------------------`,
         `Customer: ${o.customerName}`,
         `Phone: ${o.phone}`,
@@ -1253,7 +1388,8 @@
       const totals = getTotals();
       const now = new Date();
       const id = 'PM-' + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + Math.floor(1000 + Math.random() * 9000);
-      const order = { id, time: now.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), customerName, phone, fulfillment: state.fulfillment, address, pickupTime, payment: state.payment, orderNote, items: state.cart.map(c => ({ ...c })), itemCount: totals.count, subtotal: totals.subtotal, delivery: totals.delivery, total: totals.total };
+      const stNow = getStoreStatus();
+      const order = { id, isPreOrder: !stNow.isOpen, reopenLabel: 'Opens ' + stNow.nextEn, time: now.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), customerName, phone, fulfillment: state.fulfillment, address, pickupTime, payment: state.payment, orderNote, items: state.cart.map(c => ({ ...c })), itemCount: totals.count, subtotal: totals.subtotal, delivery: totals.delivery, total: totals.total };
       if (order.payment === 'ABA KHQR') {
         state.pendingOrder = order;
         $('abaOrderRef').textContent = `Order ${order.id} • Scan or save QR to pay first, then tap "I've Paid".`;
@@ -1378,14 +1514,14 @@
     });
 
     document.querySelectorAll('[data-copy-acct]').forEach(b => b.addEventListener('click', () => { copyText(b.dataset.copyAcct); showToast('Account copied: ' + b.dataset.copyAcct); }));
-    $('settingsBtn').addEventListener('click', () => { $('webhookUrlInput').value = state.settings.webhookUrl || ''; $('abaPayLinkInput').value = state.settings.abaPayLink || ''; $('tgHandleInput').value = displayHandle(); $('settingsModal').classList.add('open'); });
+    $('settingsBtn').addEventListener('click', () => { $('webhookUrlInput').value = state.settings.webhookUrl || ''; $('abaPayLinkInput').value = state.settings.abaPayLink || ''; $('tgHandleInput').value = displayHandle(); $('storeOverrideSelect').value = state.settings.storeOverride || 'auto'; $('closedModeSelect').value = state.settings.closedMode || 'preorder'; $('closedMsgInput').value = state.settings.closedMsg || ''; $('settingsModal').classList.add('open'); });
     $('closeSettings').addEventListener('click', () => $('settingsModal').classList.remove('open'));
     $('saveSettingsBtn').addEventListener('click', () => {
-      state.settings = { webhookUrl: $('webhookUrlInput').value.trim(), abaPayLink: $('abaPayLinkInput').value.trim(), tgHandle: '@' + cleanHandle($('tgHandleInput').value) };
+      state.settings = { webhookUrl: $('webhookUrlInput').value.trim(), abaPayLink: $('abaPayLinkInput').value.trim(), tgHandle: '@' + cleanHandle($('tgHandleInput').value), storeOverride: $('storeOverrideSelect').value, closedMode: $('closedModeSelect').value, closedMsg: $('closedMsgInput').value.trim() };
       saveJSON(STORAGE_KEYS.settings, state.settings);
       applyLang();
       $('settingsModal').classList.remove('open');
-      showToast('Alert settings saved!');
+      updateStoreStatus(); updateCartUI(); showToast('Settings saved!');
     });
     $('historyBtn').addEventListener('click', () => { renderHistory(); $('historyModal').classList.add('open'); });
     $('closeHistory').addEventListener('click', () => $('historyModal').classList.remove('open'));
@@ -1393,6 +1529,8 @@
 
     applyLang();
     updateCartUI();
+    updateStoreStatus();
+    setInterval(updateStoreStatus, 60000);
   </script>
 </body>
 </html>
