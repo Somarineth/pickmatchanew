@@ -849,6 +849,29 @@
     </div>
   </div>
 
+  <!-- Owner PIN Lock Modal -->
+  <div id="pinModal" class="sheet">
+    <div class="sheet-panel white" style="max-width:360px;">
+      <div class="sheet-hdr cream">
+        <div>
+          <h3>Owner Access Only</h3>
+          <p>Enter PIN to edit shop settings</p>
+        </div>
+        <button id="closePin" type="button" class="close-btn" aria-label="Close" style="background:#fff;border:1px solid var(--line);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="sheet-scroll" style="gap:12px;">
+        <div class="field">
+          <label for="ownerPinInput">Owner PIN</label>
+          <input id="ownerPinInput" type="password" inputmode="numeric" maxlength="8" class="input" placeholder="••••" autocomplete="off" style="text-align:center;font-size:18px;letter-spacing:0.3em;" />
+        </div>
+        <p id="pinError" class="err-box hidden">Incorrect PIN. Owner access only.</p>
+        <button id="unlockSettingsBtn" type="button" class="btn-primary" style="width:100%;">Unlock Settings</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Settings Modal -->
   <div id="settingsModal" class="sheet">
     <div class="sheet-panel white">
@@ -901,6 +924,10 @@
             <label for="closedMsgInput">Optional Holiday Note</label>
             <input id="closedMsgInput" type="text" class="input" placeholder="e.g. Closed for holiday — see you Monday!" />
           </div>
+        </div>
+                <div class="field">
+          <label for="newPinInput">Change Owner PIN (optional)</label>
+          <input id="newPinInput" type="password" inputmode="numeric" maxlength="8" class="input" placeholder="Keep current PIN" autocomplete="off" />
         </div>
         <button id="saveSettingsBtn" type="button" class="btn-primary" style="width:100%;">Save Alert Settings</button>
       </div>
@@ -1078,7 +1105,7 @@
       lang: 'en', category: 'all', search: '', fulfillment: 'pickup', payment: 'ABA KHQR',
       cart: loadJSON(STORAGE_KEYS.cart, []),
       history: loadJSON(STORAGE_KEYS.history, []),
-      settings: loadJSON(STORAGE_KEYS.settings, { tgHandle: '@pickmatcha1212', webhookUrl: '/api/order', abaPayLink: '', storeOverride: 'auto', closedMode: 'preorder', closedMsg: '' }),
+      settings: loadJSON(STORAGE_KEYS.settings, { tgHandle: '@pickmatcha1212', webhookUrl: '/api/order', abaPayLink: '', storeOverride: 'auto', closedMode: 'preorder', closedMsg: '', ownerPin: '1212' }),
       activeItem: null, draft: null, lastReceiptText: '', pendingOrder: null,
     };
     const displayHandle = () => '@' + cleanHandle(state.settings.tgHandle);
@@ -1514,10 +1541,48 @@
     });
 
     document.querySelectorAll('[data-copy-acct]').forEach(b => b.addEventListener('click', () => { copyText(b.dataset.copyAcct); showToast('Account copied: ' + b.dataset.copyAcct); }));
-    $('settingsBtn').addEventListener('click', () => { $('webhookUrlInput').value = state.settings.webhookUrl || ''; $('abaPayLinkInput').value = state.settings.abaPayLink || ''; $('tgHandleInput').value = displayHandle(); $('storeOverrideSelect').value = state.settings.storeOverride || 'auto'; $('closedModeSelect').value = state.settings.closedMode || 'preorder'; $('closedMsgInput').value = state.settings.closedMsg || ''; $('settingsModal').classList.add('open'); });
+    function openOwnerSettings() {
+      $('webhookUrlInput').value = state.settings.webhookUrl || '';
+      $('abaPayLinkInput').value = state.settings.abaPayLink || '';
+      $('tgHandleInput').value = displayHandle();
+      $('storeOverrideSelect').value = state.settings.storeOverride || 'auto';
+      $('closedModeSelect').value = state.settings.closedMode || 'preorder';
+      $('closedMsgInput').value = state.settings.closedMsg || '';
+      $('newPinInput').value = '';
+      $('settingsModal').classList.add('open');
+    }
+    $('settingsBtn').addEventListener('click', () => {
+      $('ownerPinInput').value = '';
+      $('pinError').classList.add('hidden');
+      $('pinModal').classList.add('open');
+      setTimeout(() => $('ownerPinInput').focus(), 120);
+    });
+    $('closePin').addEventListener('click', () => $('pinModal').classList.remove('open'));
+    function tryUnlockOwner() {
+      const entered = $('ownerPinInput').value.trim();
+      const expected = String(state.settings.ownerPin || '1212');
+      if (entered === expected) {
+        $('pinModal').classList.remove('open');
+        openOwnerSettings();
+      } else {
+        $('pinError').classList.remove('hidden');
+        $('ownerPinInput').value = '';
+      }
+    }
+    $('unlockSettingsBtn').addEventListener('click', tryUnlockOwner);
+    $('ownerPinInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlockOwner(); });
     $('closeSettings').addEventListener('click', () => $('settingsModal').classList.remove('open'));
     $('saveSettingsBtn').addEventListener('click', () => {
-      state.settings = { webhookUrl: $('webhookUrlInput').value.trim(), abaPayLink: $('abaPayLinkInput').value.trim(), tgHandle: '@' + cleanHandle($('tgHandleInput').value), storeOverride: $('storeOverrideSelect').value, closedMode: $('closedModeSelect').value, closedMsg: $('closedMsgInput').value.trim() };
+      const np = $('newPinInput').value.trim();
+      state.settings = {
+        webhookUrl: $('webhookUrlInput').value.trim(),
+        abaPayLink: $('abaPayLinkInput').value.trim(),
+        tgHandle: '@' + cleanHandle($('tgHandleInput').value),
+        storeOverride: $('storeOverrideSelect').value,
+        closedMode: $('closedModeSelect').value,
+        closedMsg: $('closedMsgInput').value.trim(),
+        ownerPin: np || state.settings.ownerPin || '1212',
+      };
       saveJSON(STORAGE_KEYS.settings, state.settings);
       applyLang();
       $('settingsModal').classList.remove('open');
