@@ -1,0 +1,10 @@
+{
+  "name": "pickmatchanew",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-30",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}
