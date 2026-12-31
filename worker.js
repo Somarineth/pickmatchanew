@@ -57,12 +57,35 @@ function normalizeOrder(data) {
   };
 }
 
+async function appendToGoogleSheet(env, order) {
+  const sheetUrl = (env.GOOGLE_SHEET_URL || '').trim();
+  if (!sheetUrl || !sheetUrl.startsWith('https://')) return;
+  const itemsText = (order.items || []).map((i) => `${i.qty}x ${i.name}`).join('; ');
+  await fetch(sheetUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      id: order.id,
+      date: order.createdAt,
+      customer: order.customer?.name || 'Guest',
+      phone: order.customer?.phone || '',
+      fulfillment: order.fulfillmentLabel || 'Pickup',
+      items: itemsText,
+      totalUsd: Number(order.total || 0).toFixed(2),
+      totalKhr: Math.round((Number(order.total || 0) * 4100) / 100) * 100,
+      payment: order.payment || 'ABA KHQR',
+      status: order.status || 'New',
+      note: order.note || '',
+    }),
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // 1) Mini App checkout: sends Telegram alert AND saves order to ORDERS_KV
+    // 1) Mini App checkout: saves to ORDERS_KV + Google Sheets + sends Telegram alert
     if (path === '/api/order') {
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: corsHeaders('POST, OPTIONS') });
@@ -79,18 +102,24 @@ export default {
         return Response.json({ ok: false, error: 'Missing order receipt' }, { status: 400, headers: corsHeaders() });
       }
 
-      // Save order to Cloudflare KV (for Order Management POS)
+      const clean = normalizeOrder(data);
+
+      // Save to Cloudflare KV (for /admin POS)
       if (env.ORDERS_KV) {
         try {
           const orders = await loadOrders(env);
-          const clean = normalizeOrder(data);
           const idx = orders.findIndex((o) => o.id === clean.id);
           if (idx >= 0) orders[idx] = clean; else orders.unshift(clean);
           await saveOrders(env, orders);
         } catch {}
       }
 
-      // Send instant Telegram alert
+      // Append row to Google Sheets (optional, when GOOGLE_SHEET_URL is set)
+      try {
+        await appendToGoogleSheet(env, clean);
+      } catch {}
+
+      // Send instant Telegram alert (to your chat or Private Channel ID)
       const botToken = env.TELEGRAM_BOT_TOKEN;
       const chatId = env.TELEGRAM_CHAT_ID;
       if (!botToken || !chatId) {
@@ -134,6 +163,7 @@ export default {
         const clean = normalizeOrder(body);
         orders.unshift(clean);
         await saveOrders(env, orders);
+        try { await appendToGoogleSheet(env, clean); } catch {}
         return Response.json({ ok: true, order: clean }, { status: 201, headers: corsHeaders() });
       }
 
