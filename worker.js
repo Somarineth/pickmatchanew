@@ -173,7 +173,7 @@ export default {
         if (!/delivery/i.test(clean.fulfillmentLabel || '')) {
           tgPayload.reply_markup = {
             inline_keyboard: [[
-              { text: '📍 Open Pickup Location', url: 'https://maps.app.goo.gl/wq3qCanqiidvb8AP9' },
+              { text: '📍 Open Pickup Location', url: PICKUP_MAPS_URL },
             ]],
           };
         }
@@ -260,7 +260,7 @@ export default {
             disable_web_page_preview: false,
             reply_markup: {
               inline_keyboard: [[
-                { text: '📍 Open Google Maps', url: 'https://maps.app.goo.gl/wq3qCanqiidvb8AP9' },
+                { text: '📍 Open Google Maps', url: PICKUP_MAPS_URL },
               ]],
             },
           }),
@@ -277,7 +277,7 @@ export default {
             reply_markup: {
               inline_keyboard: [
                 [{ text: '🍵 Order Now', web_app: { url: appUrl } }],
-                [{ text: '📍 Pickup Location', url: 'https://maps.app.goo.gl/wq3qCanqiidvb8AP9' }],
+                [{ text: '📍 Pickup Location', url: PICKUP_MAPS_URL }],
               ],
             },
           }),
