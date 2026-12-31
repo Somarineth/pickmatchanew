@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>PICK MATCHA — Order Management POS</title>
+<style>
+  :root {
+    --matcha: #3D5B3E;
+    --matcha-dark: #2D462E;
+    --matcha-soft: #EBF1EB;
+    --olive: #5A6B5C;
+    --cream: #F9F6F0;
+    --card: #FFFFFF;
+    --text: #222222;
+    --muted: #6E6A63;
+    --border: #E5DFD5;
+    --timber: #A88C7D;
+    --blue-bg: #EBF3FA;
+    --blue-tx: #1A5A96;
+    --amber-bg: #FEF6E6;
+    --amber-tx: #9A6400;
+    --purple-bg: #F3EEFC;
+    --purple-tx: #5E35B1;
+    --green-bg: #E9F6EE;
+    --green-tx: #1E6B3A;
+    --red-bg: #FDEEEE;
+    --red-tx: #A62626;
+    --shadow: 0 2px 10px rgba(34,34,34,.05);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Khmer", "Khmer OS", "Leelawadee UI", Arial, sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .hidden { display: none !important; }
+  .topbar {
+    background: var(--matcha);
+    color: #fff;
+    padding: 14px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 12px rgba(0,0,0,.12);
+  }
+  .topbar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img {
+    width: 44px; height: 44px; border-radius: 12px;
+    border: 1.5px solid rgba(255,255,255,.35); object-fit: cover; background: var(--matcha-dark);
+  }
+  .brand-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .brand-title h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.2px; }
+  .pos-badge {
+    background: rgba(255,255,255,.18);
+    border: 1px solid rgba(255,255,255,.28);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .brand-sub { font-size: 12px; opacity: .88; margin-top: 2px; }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn-top {
+    appearance: none; border: 1px solid rgba(255,255,255,.28);
+    background: rgba(255,255,255,.12); color: #fff;
+    padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s;
+  }
+  .btn-top:hover { background: rgba(255,255,255,.22); }
+  .btn-top.primary { background: #fff; color: var(--matcha-dark); border-color: #fff; }
+  .btn-top.primary:hover { background: #F1ECE3; }
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: rgba(0,0,0,.22); color: #fff; border: 1px solid rgba(255,255,255,.2);
+    cursor: pointer;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; display: inline-block; }
+  .dot.demo { background: #FBBF24; }
+  .dot.err { background: #F87171; }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 18px 20px 48px; }
+
+  .kpis {
+    display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .kpi-label { font-size: 11px; font-weight: 800; letter-spacing: .5px; color: var(--muted); text-transform: uppercase; }
+  .kpi-val { font-size: 24px; font-weight: 800; margin-top: 6px; color: var(--text); }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .toolbar {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px; margin-bottom: 16px; box-shadow: var(--shadow);
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tab {
+    border: 1px solid var(--border); background: #FAF8F4; color: var(--text);
+    padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .tab.active { background: var(--matcha); color: #fff; border-color: var(--matcha); }
+  .tools-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; justify-content: flex-end; min-width: 240px; }
+  .input, .select, .textarea {
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    border-radius: 10px; padding: 8px 11px; font-size: 13px; font-family: inherit;
+    outline: none;
+  }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--matcha); }
+  .search-input { min-width: 210px; flex: 1; max-width: 300px; }
+  .btn-soft {
+    border: 1px solid var(--border); background: #FAF8F4; color: var(--text);
+    padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .btn-soft:hover { background: #EFEAE0; }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px;
+  }
+  .order-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 15px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 11px;
+  }
+  .oc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .oc-id-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .oc-id { font-size: 15px; font-weight: 800; letter-spacing: .2px; }
+  .oc-time { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .status-badge {
+    font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+  }
+  .st-new { background: var(--blue-bg); color: var(--blue-tx); }
+  .st-preparing { background: var(--amber-bg); color: var(--amber-tx); }
+  .st-ready { background: var(--purple-bg); color: var(--purple-tx); }
+  .st-completed { background: var(--green-bg); color: var(--green-tx); }
+  .st-cancelled { background: var(--red-bg); color: var(--red-tx); }
+  .oc-controls { display: flex; align-items: center; gap: 6px; }
+  .status-select {
+    font-size: 11.5px; font-weight: 700; padding: 5px 8px; border-radius: 8px;
+    border: 1px solid var(--border); background: #FAF8F4; cursor: pointer;
+  }
+  .icon-btn {
+    border: 1px solid var(--border); background: #fff; color: #9E3333;
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 13px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:hover { background: var(--red-bg); border-color: #EBCACA; }
+
+  .oc-meta {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: #FAF8F4; border: 1px solid #EFEAE0; border-radius: 10px; padding: 8px 10px; font-size: 12.5px;
+  }
+  .pay-pill {
+    font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    background: var(--green-bg); color: var(--green-tx); border: 1px solid #C8E7D3;
+    cursor: pointer;
+  }
+  .pay-pill.pending { background: var(--amber-bg); color: var(--amber-tx); border-color: #F4DCAB; }
+
+  .items-head { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .5px; text-transform: uppercase; }
+  .items-list { display: flex; flex-direction: column; gap: 6px; }
+  .item-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+  .item-custom { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .item-price { font-weight: 700; white-space: nowrap; }
+
+  .oc-total {
+    border-top: 1px dashed var(--border); padding-top: 9px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .oc-total strong { font-size: 17px; color: var(--matcha-dark); }
+  .oc-total span { font-size: 12px; color: var(--muted); }
+
+  .oc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+  .oc-actions.single { grid-template-columns: 1fr; }
+  .btn-card {
+    padding: 9px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--text);
+  }
+  .btn-card:hover { background: #F6F2EB; }
+  .btn-card.next { background: var(--matcha); color: #fff; border-color: var(--matcha); }
+  .btn-card.next:hover { background: var(--matcha-dark); }
+
+  .empty {
+    grid-column: 1 / -1; text-align: center; padding: 48px 20px;
+    background: var(--card); border: 1px dashed var(--border); border-radius: 16px; color: var(--muted);
+  }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 90;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 18px; width: 100%; max-width: 500px;
+    max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,.22);
+    border: 1px solid var(--border);
+  }
+  .modal-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-head h2 { margin: 0; font-size: 16px; font-weight: 800; }
+  .modal-close {
+    border: none; background: #F3EFE8; width: 30px; height: 30px; border-radius: 8px;
+    cursor: pointer; font-size: 17px; color: var(--text);
+  }
+  .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: var(--muted); }
+  .field .input, .field .select, .field .textarea { width: 100%; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .invoice-box {
+    background: #FAF8F4; border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px;
+    white-space: pre-wrap; line-height: 1.5;
+  }
+  .modal-foot {
+    padding: 12px 18px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #222; color: #fff; padding: 9px 16px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 700; z-index: 120; opacity: 0; pointer-events: none;
+    transition: opacity .2s;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid { grid-template-columns: 1fr; }
+    .tools-right { justify-content: stretch; }
+    .search-input { max-width: none; }
+  }
+  @media print {
+    body * { visibility: hidden; }
+    #invoicePrintArea, #invoicePrintArea * { visibility: visible; }
+    #invoicePrintArea { position: fixed; left: 0; top: 0; width: 100%; border: none; background: #fff; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="data:image/webp;base64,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" alt="PICK MATCHA" />
+        <div>
+          <div class="brand-title">
+            <h1>Order Management</h1>
+            <span class="pos-badge">@pickmatcha_bot POS</span>
+          </div>
+          <div class="brand-sub">pickmatcha.com • Telegram: @pickmatcha1212 • 7:00 AM – 4:00 PM (Mon–Sat)</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="syncBtn" class="sync-pill" title="Refresh orders"><span id="syncDot" class="dot demo"></span><span id="syncLabel">Demo Mode</span></button>
+        <button id="settingsBtn" class="btn-top">API &amp; PIN</button>
+        <button id="pasteBtn" class="btn-top">Paste Order Text</button>
+        <button id="newOrderBtn" class="btn-top primary">+ New Manual Order</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="kpis">
+      <div class="kpi">
+        <div class="kpi-label">Today's Revenue</div>
+        <div id="kpiRev" class="kpi-val">$0.00</div>
+        <div id="kpiRevKhr" class="kpi-sub">~0 ៛ • Excludes cancelled</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Total Orders</div>
+        <div id="kpiOrders" class="kpi-val">0</div>
+        <div id="kpiDrinks" class="kpi-sub">0 drinks • Live queue</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Active Queue</div>
+        <div id="kpiActive" class="kpi-val">0</div>
+        <div class="kpi-sub">New + Preparing • Barista queue</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Completed</div>
+        <div id="kpiDone" class="kpi-val">0</div>
+        <div class="kpi-sub">Picked up / Delivered</div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div id="statusTabs" class="tabs"></div>
+      <div class="tools-right">
+        <input id="searchInput" class="input search-input" type="search" placeholder="Search ID, name, phone, drink..." />
+        <select id="payFilter" class="select">
+          <option value="all">All Payments</option>
+          <option value="paid">Paid ✓</option>
+          <option value="pending">Pending</option>
+        </select>
+        <button id="exportCsvBtn" class="btn-soft">Export CSV</button>
+        <button id="resetDemoBtn" class="btn-soft">Reset Demo</button>
+      </div>
+    </section>
+
+    <section id="ordersGrid" class="grid"></section>
+  </main>
+
+  <!-- Receipt Invoice Modal -->
+  <div id="invoiceModal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Receipt / Invoice</h2>
+        <button class="modal-close" data-close="invoiceModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="invoicePrintArea" class="invoice-box"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="copyInvoiceBtn" class="btn-soft">Copy Text</button>
+        <button id="printInvoiceBtn" class="btn-card next">Print / Save PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste Order Text Modal -->
+  <div id="pasteModal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Paste Telegram Order Text</h2>
+        <button class="modal-close" data-close="pasteModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Paste the receipt message from Telegram</label>
+          <textarea id="pasteInput" class="textarea" rows="8" placeholder="Paste full PICK MATCHA receipt text here..."></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-soft" data-close="pasteModal">Cancel</button>
+        <button id="parsePasteBtn" class="btn-card next">Add to Queue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Manual Order Modal -->
+  <div id="manualModal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>+ New Manual Order</h2>
+        <button class="modal-close" data-close="manualModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="row-2">
+          <div class="field"><label>Customer Name</label><input id="mName" class="input" placeholder="e.g. Neth" /></div>
+          <div class="field"><label>Phone</label><input id="mPhone" class="input" placeholder="012 345 678" /></div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Fulfillment</label>
+            <select id="mFulfill" class="select">
+              <option value="Pickup • ASAP">Pickup • ASAP</option>
+              <option value="Delivery • Grab Express">Delivery • Grab Express</option>
+              <option value="Delivery • Local">Delivery • Local (+$0.50)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Payment Status</label>
+            <select id="mPaid" class="select">
+              <option value="paid">ABA KHQR • Paid ✓</option>
+              <option value="pending">ABA KHQR • Pending</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Drink (12 oz Standard)</label>
+            <select id="mDrink" class="select"></select>
+          </div>
+          <div class="field">
+            <label>Quantity</label>
+            <input id="mQty" type="number" min="1" value="1" class="input" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Sweetness</label>
+            <select id="mSweet" class="select">
+              <option>50%</option><option>25%</option><option>75%</option><option>100%</option><option>0%</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Topping (Optional)</label>
+            <select id="mTopping" class="select">
+              <option value="0|">None</option>
+              <option value="0.75|Extra Matcha Shot">Extra Matcha Shot (+$0.75)</option>
+              <option value="0.5|Salted Cream Foam">Salted Cream Foam (+$0.50)</option>
+              <option value="0.75|Tiramisu Cream">Tiramisu Cream (+$0.75)</option>
+              <option value="0.5|Biscoff Crumble">Biscoff Crumble (+$0.50)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label>Note (Optional)</label><input id="mNote" class="input" placeholder="e.g. No straw, extra napkins" /></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-soft" data-close="manualModal">Cancel</button>
+        <button id="saveManualBtn" class="btn-card next">Create Order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings / PIN Modal -->
+  <div id="settingsModal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>API &amp; Owner PIN Settings</h2>
+        <button class="modal-close" data-close="settingsModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Orders API Endpoint</label>
+          <input id="apiEndpointInput" class="input" value="/api/orders" />
+        </div>
+        <div class="field">
+          <label>Owner PIN (matches Cloudflare <code>ADMIN_PIN</code>, default <code>1212</code>)</label>
+          <input id="adminPinInput" type="password" class="input" placeholder="1212" />
+        </div>
+        <p style="margin:0;font-size:12px;color:var(--muted);line-height:1.45;">
+          Orders sent from your Mini App to <code>/api/order</code> automatically trigger your Telegram alert <strong>and</strong> save to Cloudflare KV (<code>ORDERS_KV</code>) when connected. No bot token is ever exposed in this browser page.
+        </p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-soft" data-close="settingsModal">Close</button>
+        <button id="saveSettingsBtn" class="btn-card next">Save &amp; Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const KHR_RATE = 4100;
+  const STORAGE_ORDERS = 'pm_pos_orders_v1';
+  const STORAGE_CFG = 'pm_pos_cfg_v1';
+  const MENU = [
+    { name: 'Tiramisu Matcha Latte', price: 3.50 },
+    { name: 'Salt Coffee', price: 2.75 },
+    { name: 'Pure Matcha', price: 2.75 },
+    { name: 'Strawberry Matcha Latte', price: 3.50 },
+    { name: 'Biscoff Matcha', price: 3.50 },
+    { name: 'Honey Lemon Tea', price: 2.75 },
+    { name: 'Double Matcha', price: 3.50 },
+    { name: 'Blue Cloud Matcha', price: 3.50 },
+  ];
+  const STATUSES = ['All', 'New', 'Preparing', 'Ready', 'Completed', 'Cancelled'];
+  const DEMO_ORDERS = [
+    {
+      id: 'PM-1230-8622',
+      createdAt: new Date(Date.now() - 18 * 60000).toISOString(),
+      status: 'Preparing',
+      customer: { name: 'Neth', phone: '012 727 190' },
+      fulfillmentLabel: 'Pickup • ASAP (10–15 mins)',
+      payment: 'ABA KHQR',
+      paid: true,
+      deliveryFee: 0,
+      items: [
+        { name: 'Tiramisu Matcha Latte', qty: 1, size: '12 oz (Standard)', details: 'Sweet 50% • Normal Ice • Fresh Milk', total: 3.50 },
+        { name: 'Salt Coffee', qty: 1, size: '12 oz (Standard)', details: 'Sweet 50% • Normal Ice • Fresh Milk', total: 2.75 },
+      ],
+      total: 6.25,
+      note: '',
+    },
+    {
+      id: 'PM-1230-8619',
+      createdAt: new Date(Date.now() - 32 * 60000).toISOString(),
+      status: 'Ready',
+      customer: { name: 'Sopheak', phone: '012 884 920' },
+      fulfillmentLabel: 'Pickup • 01:55 PM',
+      payment: 'ABA KHQR',
+      paid: true,
+      deliveryFee: 0,
+      items: [
+        { name: 'Strawberry Matcha Latte', qty: 2, size: '12 oz (Standard)', details: 'Sweet 50% • Normal Ice • Fresh Milk', total: 7.00 },
+        { name: 'Pure Matcha', qty: 1, size: '12 oz (Standard)', details: 'Sweet 25% • Normal Ice • Fresh Milk', total: 2.75 },
+      ],
+      total: 9.75,
+      note: '',
+    },
+    {
+      id: 'PM-1230-8615',
+      createdAt: new Date(Date.now() - 55 * 60000).toISOString(),
+      status: 'Completed',
+      customer: { name: 'Dara', phone: '096 554 102' },
+      fulfillmentLabel: 'Delivery • Grab Express',
+      payment: 'ABA KHQR',
+      paid: true,
+      deliveryFee: 0.50,
+      items: [
+        { name: 'Biscoff Matcha', qty: 1, size: '12 oz (Standard)', details: 'Sweet 50% • Normal Ice • Fresh Milk', total: 3.50 },
+        { name: 'Blue Cloud Matcha', qty: 1, size: '12 oz (Standard)', details: 'Sweet 75% • Normal Ice • Fresh Milk', total: 3.50 },
+      ],
+      total: 7.50,
+      note: 'Call on arrival',
+    },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const fmtUSD = (n) => '$' + Number(n || 0).toFixed(2);
+  const fmtKHR = (n) => (Math.round((Number(n || 0) * KHR_RATE) / 100) * 100).toLocaleString() + ' ៛';
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const loadJSON = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } };
+  const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  let cfg = loadJSON(STORAGE_CFG, { apiEndpoint: '/api/orders', adminPin: '1212' });
+  let orders = loadJSON(STORAGE_ORDERS, DEMO_ORDERS);
+  let activeStatus = 'All';
+  let liveConnected = false;
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2300);
+  }
+
+  function fmtTime(iso) {
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+    } catch { return String(iso || ''); }
+  }
+
+  function buildReceiptText(o) {
+    const lines = [
+      '==============================',
+      '        PICK MATCHA',
+      '   pickmatcha.com • Siem Reap',
+      '   Telegram: @pickmatcha1212',
+      '==============================',
+      `Order ID : ${o.id}`,
+      `Date     : ${fmtTime(o.createdAt)}`,
+      `Status   : ${o.status}`,
+      `Customer : ${o.customer?.name || 'Guest'}${o.customer?.phone ? ' (' + o.customer.phone + ')' : ''}`,
+      `Method   : ${o.fulfillmentLabel || 'Pickup'}`,
+      `Payment  : ${o.payment || 'ABA KHQR'} (${o.paid ? 'Paid ✓' : 'Pending'})`,
+      '------------------------------',
+    ];
+    (o.items || []).forEach((it) => {
+      lines.push(`${it.qty}x ${it.name} (${it.size || '12 oz'})  ${fmtUSD(it.total)}`);
+      if (it.details) lines.push(`   ${it.details}`);
+    });
+    if (o.deliveryFee > 0) lines.push(`Delivery Fee               ${fmtUSD(o.deliveryFee)}`);
+    lines.push('------------------------------');
+    lines.push(`TOTAL: ${fmtUSD(o.total)}  (~${fmtKHR(o.total)})`);
+    if (o.note) lines.push(`Note : ${o.note}`);
+    lines.push('==============================');
+    lines.push('   Thank you for your order!');
+    return lines.join('\n');
+  }
+
+  async function apiFetch(path, opts = {}) {
+    const headers = Object.assign({ 'Content-Type': 'application/json', 'X-Admin-Pin': cfg.adminPin || '' }, opts.headers || {});
+    return fetch(path, Object.assign({}, opts, { headers }));
+  }
+
+  async function syncOrders(showFeedback = false) {
+    try {
+      const r = await apiFetch(cfg.apiEndpoint || '/api/orders');
+      if (r.ok) {
+        const data = await r.json();
+        if (Array.isArray(data.orders)) {
+          orders = data.orders;
+          saveJSON(STORAGE_ORDERS, orders);
+          liveConnected = true;
+          $('syncDot').className = 'dot';
+          $('syncLabel').textContent = data.storage === 'kv' ? 'Live Sync ✓' : 'API Ready (No KV)';
+          render();
+          if (showFeedback) toast('Orders synced!');
+          return;
+        }
+      }
+      if (r.status === 401) {
+        liveConnected = false;
+        $('syncDot').className = 'dot err';
+        $('syncLabel').textContent = 'Wrong PIN';
+        if (showFeedback) toast('Check Owner PIN in API & PIN');
+        return;
+      }
+    } catch {}
+    liveConnected = false;
+    $('syncDot').className = 'dot demo';
+    $('syncLabel').textContent = 'Demo Mode';
+    if (showFeedback) toast('Using local orders (KV not connected yet)');
+  }
+
+  async function createOrder(order) {
+    orders.unshift(order);
+    saveJSON(STORAGE_ORDERS, orders);
+    render();
+    if (liveConnected) {
+      try {
+        await apiFetch(cfg.apiEndpoint || '/api/orders', { method: 'POST', body: JSON.stringify(order) });
+      } catch {}
+    }
+    toast(`Order ${order.id} added`);
+  }
+
+  async function updateOrder(id, patch) {
+    const idx = orders.findIndex((x) => x.id === id);
+    if (idx === -1) return;
+    orders[idx] = Object.assign({}, orders[idx], patch);
+    saveJSON(STORAGE_ORDERS, orders);
+    render();
+    if (liveConnected) {
+      try {
+        await apiFetch(`${cfg.apiEndpoint || '/api/orders'}/${encodeURIComponent(id)}`, {
+          method: 'PATCH', body: JSON.stringify(patch),
+        });
+      } catch {}
+    }
+  }
+
+  async function deleteOrder(id) {
+    if (!confirm(`Delete order ${id}?`)) return;
+    orders = orders.filter((x) => x.id !== id);
+    saveJSON(STORAGE_ORDERS, orders);
+    render();
+    if (liveConnected) {
+      try {
+        await apiFetch(`${cfg.apiEndpoint || '/api/orders'}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      } catch {}
+    }
+    toast(`Deleted ${id}`);
+  }
+
+  function nextAction(status) {
+    if (status === 'New') return { label: 'Start Preparing →', next: 'Preparing' };
+    if (status === 'Preparing') return { label: 'Mark Ready →', next: 'Ready' };
+    if (status === 'Ready') return { label: 'Complete Order ✓', next: 'Completed' };
+    return null;
+  }
+
+  function render() {
+    // KPIs
+    const activeOrders = orders.filter((o) => o.status !== 'Cancelled');
+    const rev = activeOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+    const drinks = activeOrders.reduce((s, o) => s + (o.items || []).reduce((k, i) => k + Number(i.qty || 1), 0), 0);
+    const queue = orders.filter((o) => o.status === 'New' || o.status === 'Preparing').length;
+    const done = orders.filter((o) => o.status === 'Completed').length;
+
+    $('kpiRev').textContent = fmtUSD(rev);
+    $('kpiRevKhr').textContent = `~${fmtKHR(rev)} • Excludes cancelled`;
+    $('kpiOrders').textContent = String(orders.length);
+    $('kpiDrinks').textContent = `${drinks} drinks • Synced with pickmatcha.com`;
+    $('kpiActive').textContent = String(queue);
+    $('kpiDone').textContent = String(done);
+
+    // Status tabs
+    $('statusTabs').innerHTML = STATUSES.map((st) => {
+      const cnt = st === 'All' ? orders.length : orders.filter((o) => o.status === st).length;
+      return `<button class="tab ${activeStatus === st ? 'active' : ''}" data-st="${st}">${st} (${cnt})</button>`;
+    }).join('');
+    $('statusTabs').querySelectorAll('.tab').forEach((b) => {
+      b.onclick = () => { activeStatus = b.dataset.st; render(); };
+    });
+
+    // Filters
+    const q = $('searchInput').value.trim().toLowerCase();
+    const pf = $('payFilter').value;
+    const filtered = orders.filter((o) => {
+      if (activeStatus !== 'All' && o.status !== activeStatus) return false;
+      if (pf === 'paid' && !o.paid) return false;
+      if (pf === 'pending' && o.paid) return false;
+      if (q) {
+        const hay = [
+          o.id, o.customer?.name, o.customer?.phone, o.fulfillmentLabel,
+          ...(o.items || []).map((i) => i.name),
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const grid = $('ordersGrid');
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty">No matching orders yet. Orders placed from your Mini App will appear here automatically.</div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map((o) => {
+      const stCls = 'st-' + String(o.status || 'New').toLowerCase();
+      const itemCount = (o.items || []).reduce((s, i) => s + Number(i.qty || 1), 0);
+      const na = nextAction(o.status);
+      return `
+        <article class="order-card">
+          <div class="oc-head">
+            <div>
+              <div class="oc-id-row">
+                <span class="oc-id">${esc(o.id)}</span>
+                <span class="status-badge ${stCls}">${esc(o.status)}</span>
+              </div>
+              <div class="oc-time">${esc(fmtTime(o.createdAt))}</div>
+            </div>
+            <div class="oc-controls">
+              <select class="status-select" data-id="${esc(o.id)}">
+                ${['New','Preparing','Ready','Completed','Cancelled'].map((s) => `<option ${o.status===s?'selected':''}>${s}</option>`).join('')}
+              </select>
+              <button class="icon-btn" data-del="${esc(o.id)}" title="Delete order">🗑</button>
+            </div>
+          </div>
+
+          <div class="oc-meta">
+            <div><strong>${esc(o.customer?.name || 'Guest')}</strong>${o.customer?.phone ? ` (${esc(o.customer.phone)})` : ''} • ${esc(o.fulfillmentLabel || 'Pickup')}</div>
+            <button class="pay-pill ${o.paid ? '' : 'pending'}" data-pay-toggle="${esc(o.id)}" title="Click to toggle Paid/Pending">${esc(o.payment || 'ABA KHQR')} • ${o.paid ? 'Paid ✓' : 'Pending'}</button>
+          </div>
+
+          <div class="items-head">Items (${itemCount})</div>
+          <div class="items-list">
+            ${(o.items || []).map((it) => `
+              <div class="item-row">
+                <div>
+                  <div><strong>${it.qty}x ${esc(it.name)}</strong> (${esc(it.size || '12 oz (Standard)')})</div>
+                  ${it.details ? `<div class="item-custom">${esc(it.details)}</div>` : ''}
+                </div>
+                <div class="item-price">${fmtUSD(it.total)}</div>
+              </div>
+            `).join('')}
+            ${o.deliveryFee > 0 ? `<div class="item-row"><div class="item-custom">Delivery Fee</div><div class="item-price">${fmtUSD(o.deliveryFee)}</div></div>` : ''}
+            ${o.note ? `<div class="item-custom">Note: ${esc(o.note)}</div>` : ''}
+          </div>
+
+          <div class="oc-total">
+            <strong>${fmtUSD(o.total)}</strong>
+            <span>~${fmtKHR(o.total)}</span>
+          </div>
+
+          <div class="oc-actions ${na ? '' : 'single'}">
+            <button class="btn-card" data-inv="${esc(o.id)}">Receipt Invoice</button>
+            ${na ? `<button class="btn-card next" data-next="${esc(o.id)}" data-st="${na.next}">${na.label}</button>` : ''}
+          </div>
+        </article>`;
+    }).join('');
+
+    grid.querySelectorAll('.status-select').forEach((s) => s.onchange = () => updateOrder(s.dataset.id, { status: s.value }));
+    grid.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => deleteOrder(b.dataset.del));
+    grid.querySelectorAll('[data-pay-toggle]').forEach((b) => b.onclick = () => {
+      const o = orders.find((x) => x.id === b.dataset.payToggle);
+      if (o) updateOrder(o.id, { paid: !o.paid });
+    });
+    grid.querySelectorAll('[data-next]').forEach((b) => b.onclick = () => updateOrder(b.dataset.next, { status: b.dataset.st }));
+    grid.querySelectorAll('[data-inv]').forEach((b) => b.onclick = () => {
+      const o = orders.find((x) => x.id === b.dataset.inv);
+      if (!o) return;
+      $('invoicePrintArea').textContent = buildReceiptText(o);
+      $('invoiceModal').classList.add('open');
+    });
+  }
+
+  // Fill manual drink dropdown
+  $('mDrink').innerHTML = MENU.map((d) => `<option value="${d.name}|${d.price}">${d.name} — $${d.price.toFixed(2)}</option>`).join('');
+
+  // Wire buttons
+  $('syncBtn').onclick = () => syncOrders(true);
+  $('searchInput').oninput = render;
+  $('payFilter').onchange = render;
+  $('resetDemoBtn').onclick = () => {
+    if (!confirm('Reset local demo orders?')) return;
+    orders = JSON.parse(JSON.stringify(DEMO_ORDERS));
+    saveJSON(STORAGE_ORDERS, orders);
+    render();
+    toast('Demo orders restored');
+  };
+  $('exportCsvBtn').onclick = () => {
+    const header = ['Order ID','Date','Status','Customer','Phone','Fulfillment','Payment','Paid','Total USD','Total KHR','Items'];
+    const rows = orders.map((o) => [
+      o.id, fmtTime(o.createdAt), o.status, o.customer?.name || '', o.customer?.phone || '',
+      o.fulfillmentLabel || '', o.payment || 'ABA KHQR', o.paid ? 'Paid' : 'Pending',
+      Number(o.total || 0).toFixed(2), Math.round((Number(o.total || 0) * KHR_RATE) / 100) * 100,
+      (o.items || []).map((i) => `${i.qty}x ${i.name}`).join('; '),
+    ].map((v) => `"${String(v).replace(/"/g,'""')}"`).join(','));
+    const blob = new Blob([header.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `pickmatcha-orders-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    toast('CSV exported!');
+  };
+
+  document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => $(b.dataset.close).classList.remove('open'));
+  $('pasteBtn').onclick = () => { $('pasteInput').value = ''; $('pasteModal').classList.add('open'); };
+  $('newOrderBtn').onclick = () => $('manualModal').classList.add('open');
+  $('settingsBtn').onclick = () => {
+    $('apiEndpointInput').value = cfg.apiEndpoint || '/api/orders';
+    $('adminPinInput').value = cfg.adminPin || '';
+    $('settingsModal').classList.add('open');
+  };
+  $('saveSettingsBtn').onclick = () => {
+    cfg = { apiEndpoint: $('apiEndpointInput').value.trim() || '/api/orders', adminPin: $('adminPinInput').value.trim() || '1212' };
+    saveJSON(STORAGE_CFG, cfg);
+    $('settingsModal').classList.remove('open');
+    syncOrders(true);
+  };
+  $('copyInvoiceBtn').onclick = () => {
+    navigator.clipboard?.writeText($('invoicePrintArea').textContent).then(() => toast('Invoice copied!'));
+  };
+  $('printInvoiceBtn').onclick = () => window.print();
+
+  $('saveManualBtn').onclick = () => {
+    const [drinkName, drinkPriceStr] = $('mDrink').value.split('|');
+    const [topPriceStr, topName] = $('mTopping').value.split('|');
+    const qty = Math.max(1, parseInt($('mQty').value || '1', 10));
+    const unit = Number(drinkPriceStr) + Number(topPriceStr);
+    const fulfill = $('mFulfill').value;
+    const deliveryFee = fulfill.includes('+$0.50') ? 0.50 : 0;
+    const id = 'PM-' + new Date().toISOString().slice(5,10).replace('-','') + '-' + Math.floor(1000 + Math.random()*9000);
+    createOrder({
+      id,
+      createdAt: new Date().toISOString(),
+      status: 'New',
+      customer: { name: $('mName').value.trim() || 'Walk-in', phone: $('mPhone').value.trim() },
+      fulfillmentLabel: fulfill,
+      payment: 'ABA KHQR',
+      paid: $('mPaid').value === 'paid',
+      deliveryFee,
+      items: [{
+        name: drinkName,
+        qty,
+        size: '12 oz (Standard)',
+        details: `Sweet ${$('mSweet').value} • Normal Ice • Fresh Milk${topName ? ' • ' + topName : ''}`,
+        total: unit * qty,
+      }],
+      total: unit * qty + deliveryFee,
+      note: $('mNote').value.trim(),
+    });
+    $('manualModal').classList.remove('open');
+  };
+
+  $('parsePasteBtn').onclick = () => {
+    const txt = $('pasteInput').value.trim();
+    if (!txt) return;
+    const idM = txt.match(/PM-[\w-]+/i);
+    const totalM = txt.match(/TOTAL[:\s]*\$?([0-9]+(?:\.[0-9]{1,2})?)/i);
+    const nameM = txt.match(/Customer[:\s]*([^\n(]+)/i);
+    const phoneM = txt.match(/Phone[:\s]*([^\n]+)/i);
+    const paid = /paid/i.test(txt);
+    const id = idM ? idM[0].toUpperCase() : 'PM-PASTE-' + Math.floor(1000 + Math.random()*9000);
+    const total = totalM ? Number(totalM[1]) : 0;
+    createOrder({
+      id,
+      createdAt: new Date().toISOString(),
+      status: 'New',
+      customer: { name: nameM ? nameM[1].trim() : 'Telegram Order', phone: phoneM ? phoneM[1].trim() : '' },
+      fulfillmentLabel: /delivery/i.test(txt) ? 'Delivery' : 'Pickup',
+      payment: 'ABA KHQR',
+      paid,
+      deliveryFee: 0,
+      items: [{ name: 'Pasted Order (see receipt)', qty: 1, size: '12 oz', details: txt.slice(0, 140), total }],
+      total,
+      receipt: txt,
+    });
+    $('pasteModal').classList.remove('open');
+  };
+
+  render();
+  syncOrders(false);
+  setInterval(() => syncOrders(false), 15000);
+})();
+</script>
+</body>
+</html>

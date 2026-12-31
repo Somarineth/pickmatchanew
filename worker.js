@@ -1,41 +1,100 @@
+const ORDERS_KEY = 'pm_orders_list';
+
+function corsHeaders(methods = 'GET, POST, PATCH, DELETE, OPTIONS') {
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': methods,
+    'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Pin',
+  };
+}
+
+function checkPin(request, env) {
+  const expected = env.ADMIN_PIN || '1212';
+  const provided = request.headers.get('X-Admin-Pin') || '';
+  return provided === expected;
+}
+
+async function loadOrders(env) {
+  if (!env.ORDERS_KV) return [];
+  const raw = await env.ORDERS_KV.get(ORDERS_KEY);
+  if (!raw) return [];
+  try { return JSON.parse(raw); } catch { return []; }
+}
+
+async function saveOrders(env, orders) {
+  if (!env.ORDERS_KV) return false;
+  await env.ORDERS_KV.put(ORDERS_KEY, JSON.stringify(orders.slice(0, 500)));
+  return true;
+}
+
+function normalizeOrder(data) {
+  const id = data.id || ('PM-' + Date.now().toString().slice(-6));
+  const items = Array.isArray(data.items) ? data.items.map((it) => ({
+    name: it.name || 'Drink',
+    qty: Number(it.qty || 1),
+    size: it.size || '12 oz (Standard)',
+    details: it.details || [it.sweetness, it.ice, it.milk, ...(it.toppings || [])].filter(Boolean).join(' • '),
+    total: Number(it.total ?? (Number(it.unitPrice || it.price || 0) * Number(it.qty || 1))),
+  })) : [];
+  const total = Number(data.total ?? items.reduce((s, i) => s + Number(i.total || 0), 0));
+  return {
+    id,
+    createdAt: data.createdAt || new Date().toISOString(),
+    status: data.status || 'New',
+    customer: {
+      name: data.customer?.name || data.name || 'Guest',
+      phone: data.customer?.phone || data.phone || '',
+      address: data.customer?.address || data.address || '',
+    },
+    fulfillmentLabel: data.fulfillmentLabel || (data.fulfillment === 'delivery' ? 'Delivery' : `Pickup${data.pickupTime ? ' • ' + data.pickupTime : ''}`),
+    payment: data.payment || 'ABA KHQR',
+    paid: typeof data.paid === 'boolean' ? data.paid : /paid/i.test(String(data.payment || '')),
+    deliveryFee: Number(data.deliveryFee || 0),
+    items,
+    total,
+    note: data.note || '',
+    receipt: data.receipt || '',
+  };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const path = url.pathname;
 
-    if (url.pathname === '/api/order') {
+    // 1) Mini App checkout: sends Telegram alert AND saves order to ORDERS_KV
+    if (path === '/api/order') {
       if (request.method === 'OPTIONS') {
-        return new Response(null, {
-          status: 204,
-          headers: {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'POST, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type',
-          },
-        });
+        return new Response(null, { status: 204, headers: corsHeaders('POST, OPTIONS') });
       }
-
       if (request.method !== 'POST') {
-        return Response.json({ ok: false, error: 'Method not allowed' }, { status: 405 });
-      }
-
-      const botToken = env.TELEGRAM_BOT_TOKEN;
-      const chatId = env.TELEGRAM_CHAT_ID;
-      if (!botToken || !chatId) {
-        return Response.json(
-          { ok: false, error: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID' },
-          { status: 500 }
-        );
+        return Response.json({ ok: false, error: 'Method not allowed' }, { status: 405, headers: corsHeaders() });
       }
 
       let data = {};
-      try {
-        data = await request.json();
-      } catch {
-        return Response.json({ ok: false, error: 'Invalid JSON body' }, { status: 400 });
+      try { data = await request.json(); } catch {
+        return Response.json({ ok: false, error: 'Invalid JSON body' }, { status: 400, headers: corsHeaders() });
+      }
+      if (!data.receipt) {
+        return Response.json({ ok: false, error: 'Missing order receipt' }, { status: 400, headers: corsHeaders() });
       }
 
-      if (!data.receipt) {
-        return Response.json({ ok: false, error: 'Missing order receipt' }, { status: 400 });
+      // Save order to Cloudflare KV (for Order Management POS)
+      if (env.ORDERS_KV) {
+        try {
+          const orders = await loadOrders(env);
+          const clean = normalizeOrder(data);
+          const idx = orders.findIndex((o) => o.id === clean.id);
+          if (idx >= 0) orders[idx] = clean; else orders.unshift(clean);
+          await saveOrders(env, orders);
+        } catch {}
+      }
+
+      // Send instant Telegram alert
+      const botToken = env.TELEGRAM_BOT_TOKEN;
+      const chatId = env.TELEGRAM_CHAT_ID;
+      if (!botToken || !chatId) {
+        return Response.json({ ok: false, error: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID' }, { status: 500, headers: corsHeaders() });
       }
 
       try {
@@ -49,15 +108,55 @@ export default {
           }),
         });
         const result = await resp.json();
-        return Response.json(result, { status: resp.ok ? 200 : 502 });
+        return Response.json(result, { status: resp.ok ? 200 : 502, headers: corsHeaders() });
       } catch (err) {
-        return Response.json(
-          { ok: false, error: String(err?.message || err) },
-          { status: 502 }
-        );
+        return Response.json({ ok: false, error: String(err?.message || err) }, { status: 502, headers: corsHeaders() });
       }
     }
 
+    // 2) Order Management POS API (/api/orders & /api/orders/:id)
+    if (path === '/api/orders' || path.startsWith('/api/orders/')) {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, { status: 204, headers: corsHeaders() });
+      }
+      if (!checkPin(request, env)) {
+        return Response.json({ ok: false, error: 'Invalid Admin PIN' }, { status: 401, headers: corsHeaders() });
+      }
+
+      const orders = await loadOrders(env);
+
+      if (path === '/api/orders' && request.method === 'GET') {
+        return Response.json({ ok: true, storage: env.ORDERS_KV ? 'kv' : 'none', orders }, { headers: corsHeaders() });
+      }
+
+      if (path === '/api/orders' && request.method === 'POST') {
+        const body = await request.json().catch(() => ({}));
+        const clean = normalizeOrder(body);
+        orders.unshift(clean);
+        await saveOrders(env, orders);
+        return Response.json({ ok: true, order: clean }, { status: 201, headers: corsHeaders() });
+      }
+
+      const id = decodeURIComponent(path.replace('/api/orders/', ''));
+      const idx = orders.findIndex((o) => o.id === id);
+
+      if (request.method === 'PATCH' && idx >= 0) {
+        const patch = await request.json().catch(() => ({}));
+        orders[idx] = Object.assign({}, orders[idx], patch);
+        await saveOrders(env, orders);
+        return Response.json({ ok: true, order: orders[idx] }, { headers: corsHeaders() });
+      }
+
+      if (request.method === 'DELETE' && idx >= 0) {
+        orders.splice(idx, 1);
+        await saveOrders(env, orders);
+        return Response.json({ ok: true }, { headers: corsHeaders() });
+      }
+
+      return Response.json({ ok: false, error: 'Order not found' }, { status: 404, headers: corsHeaders() });
+    }
+
+    // 3) Static files (index.html, admin.html, images/)
     return env.ASSETS.fetch(request);
   },
 };
