@@ -29,13 +29,23 @@ async function saveOrders(env, orders) {
 
 function normalizeOrder(data) {
   const id = data.id || ('PM-' + Date.now().toString().slice(-6));
-  const items = Array.isArray(data.items) ? data.items.map((it) => ({
-    name: it.name || 'Drink',
-    qty: Number(it.qty || 1),
-    size: it.size || '12 oz (Standard)',
-    details: it.details || [it.sweetness, it.ice, it.milk, ...(it.toppings || [])].filter(Boolean).join(' • '),
-    total: Number(it.total ?? (Number(it.unitPrice || it.price || 0) * Number(it.qty || 1))),
-  })) : [];
+  const items = Array.isArray(data.items) ? data.items.map((it) => {
+    const addonsList = Array.isArray(it.addons)
+      ? it.addons
+      : (Array.isArray(it.toppings) ? it.toppings : []);
+    const addonsText = addonsList.length
+      ? addonsList.map((a) => `+ ${a}`).join(', ')
+      : '';
+    const noteText = it.note ? `Note: ${it.note}` : '';
+    return {
+      name: it.name || 'Drink',
+      qty: Number(it.qty || 1),
+      size: it.size || '12 oz (Standard)',
+      addons: addonsList,
+      details: it.details || [it.sweetness, it.ice, it.milk, addonsText, noteText].filter(Boolean).join(' • '),
+      total: Number(it.total ?? (Number(it.unitPrice || it.price || 0) * Number(it.qty || 1))),
+    };
+  }) : [];
   const total = Number(data.total ?? items.reduce((s, i) => s + Number(i.total || 0), 0));
   return {
     id,
@@ -62,7 +72,10 @@ async function appendToGoogleSheet(env, order) {
   if (!sheetUrl || !sheetUrl.startsWith('https://')) {
     return { ok: false, skipped: true, reason: 'GOOGLE_SHEET_URL not set' };
   }
-  const itemsText = (order.items || []).map((i) => `${i.qty}x ${i.name}`).join('; ');
+  const itemsText = (order.items || []).map((i) => {
+    const extra = i.details ? ` (${i.details})` : '';
+    return `${i.qty}x ${i.name}${extra}`;
+  }).join('; ');
   const resp = await fetch(sheetUrl, {
     method: 'POST',
     redirect: 'follow',
