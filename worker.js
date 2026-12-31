@@ -1,4 +1,5 @@
 const ORDERS_KEY = 'pm_orders_list';
+const PICKUP_MAPS_URL = 'https://maps.app.goo.gl/wq3qCanqiidvb8AP9';
 
 function corsHeaders(methods = 'GET, POST, PATCH, DELETE, OPTIONS') {
   return {
@@ -164,14 +165,22 @@ export default {
       }
 
       try {
+        const tgPayload = {
+          chat_id: chatId,
+          text: data.receipt,
+          disable_web_page_preview: true,
+        };
+        if (!/delivery/i.test(clean.fulfillmentLabel || '')) {
+          tgPayload.reply_markup = {
+            inline_keyboard: [[
+              { text: '📍 Open Pickup Location', url: PICKUP_MAPS_URL },
+            ]],
+          };
+        }
         const resp = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: chatId,
-            text: data.receipt,
-            disable_web_page_preview: true,
-          }),
+          body: JSON.stringify(tgPayload),
         });
         const result = await resp.json();
         return Response.json(
@@ -227,6 +236,54 @@ export default {
       }
 
       return Response.json({ ok: false, error: 'Order not found' }, { status: 404, headers: corsHeaders() });
+    }
+
+    // 2.5) Telegram Bot webhook (/api/telegram-webhook) for /location, /start, /menu
+    if (path === '/api/telegram-webhook' && request.method === 'POST') {
+      const botToken = env.TELEGRAM_BOT_TOKEN;
+      if (!botToken) {
+        return Response.json({ ok: true, skipped: 'Missing TELEGRAM_BOT_TOKEN' });
+      }
+      const update = await request.json().catch(() => ({}));
+      const msg = update.message || update.edited_message;
+      const incomingChatId = msg?.chat?.id;
+      const rawText = String(msg?.text || '').trim();
+      const cmd = rawText.split(/\s+/)[0].split('@')[0].toLowerCase();
+
+      if (incomingChatId && (cmd === '/location' || cmd === '/map')) {
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: incomingChatId,
+            text: 'PICK MATCHA Pickup Location\nទីតាំងមកយក PICK MATCHA\n\nTap below to open directions on Google Maps:',
+            disable_web_page_preview: false,
+            reply_markup: {
+              inline_keyboard: [[
+                { text: '📍 Open Google Maps', url: PICKUP_MAPS_URL },
+              ]],
+            },
+          }),
+        }).catch(() => {});
+      } else if (incomingChatId && (cmd === '/start' || cmd === '/menu' || cmd === '/order')) {
+        const appUrl = url.origin;
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: incomingChatId,
+            text: 'Welcome to PICK MATCHA!\nFreshly whisked matcha & craft Phin coffee.\n\nTap below to order or view our pickup location:',
+            disable_web_page_preview: true,
+            reply_markup: {
+              inline_keyboard: [
+                [{ text: '🍵 Order Now', web_app: { url: appUrl } }],
+                [{ text: '📍 Pickup Location', url: PICKUP_MAPS_URL }],
+              ],
+            },
+          }),
+        }).catch(() => {});
+      }
+      return Response.json({ ok: true });
     }
 
     // 3) Static files (index.html, admin.html, images/)
