@@ -59,11 +59,14 @@ function normalizeOrder(data) {
 
 async function appendToGoogleSheet(env, order) {
   const sheetUrl = (env.GOOGLE_SHEET_URL || '').trim();
-  if (!sheetUrl || !sheetUrl.startsWith('https://')) return;
+  if (!sheetUrl || !sheetUrl.startsWith('https://')) {
+    return { ok: false, skipped: true, reason: 'GOOGLE_SHEET_URL not set' };
+  }
   const itemsText = (order.items || []).map((i) => `${i.qty}x ${i.name}`).join('; ');
-  await fetch(sheetUrl, {
+  const resp = await fetch(sheetUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
       id: order.id,
       date: order.createdAt,
@@ -78,6 +81,7 @@ async function appendToGoogleSheet(env, order) {
       note: order.note || '',
     }),
   });
+  return { ok: resp.ok, status: resp.status };
 }
 
 export default {
@@ -103,6 +107,13 @@ export default {
       }
 
       const clean = normalizeOrder(data);
+      const diagnostics = {
+        savedToKv: false,
+        kvError: null,
+        sheetOk: false,
+        sheetStatus: null,
+        sheetError: null,
+      };
 
       // Save to Cloudflare KV (for /admin POS)
       if (env.ORDERS_KV) {
@@ -111,19 +122,32 @@ export default {
           const idx = orders.findIndex((o) => o.id === clean.id);
           if (idx >= 0) orders[idx] = clean; else orders.unshift(clean);
           await saveOrders(env, orders);
-        } catch {}
+          diagnostics.savedToKv = true;
+        } catch (err) {
+          diagnostics.kvError = String(err?.message || err);
+        }
+      } else {
+        diagnostics.kvError = 'ORDERS_KV binding missing';
       }
 
-      // Append row to Google Sheets (optional, when GOOGLE_SHEET_URL is set)
+      // Append row to Google Sheets (when GOOGLE_SHEET_URL is set)
       try {
-        await appendToGoogleSheet(env, clean);
-      } catch {}
+        const sheetRes = await appendToGoogleSheet(env, clean);
+        diagnostics.sheetOk = Boolean(sheetRes.ok);
+        diagnostics.sheetStatus = sheetRes.status ?? null;
+        if (!sheetRes.ok && sheetRes.reason) diagnostics.sheetError = sheetRes.reason;
+      } catch (err) {
+        diagnostics.sheetError = String(err?.message || err);
+      }
 
-      // Send instant Telegram alert (to your chat or Private Channel ID)
+      // Send instant Telegram alert (to your chat or Group/Channel ID)
       const botToken = env.TELEGRAM_BOT_TOKEN;
       const chatId = env.TELEGRAM_CHAT_ID;
       if (!botToken || !chatId) {
-        return Response.json({ ok: false, error: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID' }, { status: 500, headers: corsHeaders() });
+        return Response.json(
+          { ok: false, error: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID', diagnostics },
+          { status: 500, headers: corsHeaders() }
+        );
       }
 
       try {
@@ -137,9 +161,15 @@ export default {
           }),
         });
         const result = await resp.json();
-        return Response.json(result, { status: resp.ok ? 200 : 502, headers: corsHeaders() });
+        return Response.json(
+          { ...result, diagnostics },
+          { status: resp.ok ? 200 : 502, headers: corsHeaders() }
+        );
       } catch (err) {
-        return Response.json({ ok: false, error: String(err?.message || err) }, { status: 502, headers: corsHeaders() });
+        return Response.json(
+          { ok: false, error: String(err?.message || err), diagnostics },
+          { status: 502, headers: corsHeaders() }
+        );
       }
     }
 
