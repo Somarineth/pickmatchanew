@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /images/
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: https://pickmatchanew.pickmatcha.workers.dev/sitemap.xml

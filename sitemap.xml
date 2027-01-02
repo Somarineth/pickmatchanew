@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://pickmatchanew.pickmatcha.workers.dev/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://pickmatchanew.pickmatcha.workers.dev/images/logo_green_512.png</image:loc>
+      <image:title>PICK MATCHA Siem Reap Logo — ម៉ាតឆា សៀមរាប</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://pickmatchanew.pickmatcha.workers.dev/images/56806.webp</image:loc>
+      <image:title>Tiramisu Matcha Latte — PICK MATCHA Siem Reap (ម៉ាត់ឆា ធីរ៉ាមីស៊ូ ឡាតេ)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://pickmatchanew.pickmatcha.workers.dev/images/56808.webp</image:loc>
+      <image:title>Salt Coffee — PICK MATCHA Siem Reap (កាហ្វេគ្រីមប្រៃ)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://pickmatchanew.pickmatcha.workers.dev/images/56809.webp</image:loc>
+      <image:title>Pure Matcha — PICK MATCHA Siem Reap (ម៉ាត់ឆាសុទ្ធទឹកកក)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://pickmatchanew.pickmatcha.workers.dev/images/56811.webp</image:loc>
+      <image:title>Strawberry Matcha Latte — PICK MATCHA Siem Reap (ស្ត្រប៊ឺរី ម៉ាត់ឆា ឡាតេ)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://pickmatchanew.pickmatcha.workers.dev/images/56812.webp</image:loc>
+      <image:title>Biscoff Matcha — PICK MATCHA Siem Reap (ប៊ីសខូហ្វ ម៉ាត់ឆា)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://pickmatchanew.pickmatcha.workers.dev/images/56813.webp</image:loc>
+      <image:title>Honey Lemon Tea — PICK MATCHA Siem Reap (តែក្រូចឆ្មារទឹកឃ្មុំ)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://pickmatchanew.pickmatcha.workers.dev/images/56817.webp</image:loc>
+      <image:title>Double Matcha — PICK MATCHA Siem Reap (ម៉ាត់ឆាទ្វេដង)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://pickmatchanew.pickmatcha.workers.dev/images/56821.webp</image:loc>
+      <image:title>Blue Cloud Matcha — PICK MATCHA Siem Reap (ប្លូខ្លោដ ម៉ាត់ឆា)</image:title>
+    </image:image>
+  </url>
+</urlset>
