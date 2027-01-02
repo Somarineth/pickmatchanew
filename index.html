@@ -1568,7 +1568,7 @@
 
     let mapResolveTimer = null;
     async function parseAddressForDistance(val) {
-      const text = (val || '').trim();
+      const text = (val || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
       if (!text) { clearDeliveryCoords(); return; }
       const mAt = text.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
       const m3d = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
@@ -1875,6 +1875,14 @@
     $('custAddressInput').addEventListener('input', (e) => {
       clearTimeout(mapResolveTimer);
       mapResolveTimer = setTimeout(() => parseAddressForDistance(e.target.value), 350);
+    });
+    $('custAddressInput').addEventListener('paste', () => {
+      clearTimeout(mapResolveTimer);
+      setTimeout(() => parseAddressForDistance($('custAddressInput').value), 30);
+    });
+    $('custAddressInput').addEventListener('change', (e) => {
+      clearTimeout(mapResolveTimer);
+      parseAddressForDistance(e.target.value);
     });
     $('useGpsBtn').addEventListener('click', () => {
       if (!navigator.geolocation) { showToast('GPS not supported on this device'); return; }

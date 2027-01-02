@@ -464,35 +464,67 @@ export default {
         return Response.json({ ok: true, lat: direct.lat, lng: direct.lng, finalUrl: target }, { headers: corsHeaders('GET, OPTIONS') });
       }
       try {
-        let curUrl = target;
-        let lastBody = '';
-        for (let hop = 0; hop < 5; hop++) {
-          const res = await fetch(curUrl, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36' } });
-          const loc = res.headers.get('location');
-          if (loc) {
-            curUrl = new URL(loc, curUrl).toString();
-            const cLoc = extractCoordsFromText(curUrl);
-            if (cLoc) {
-              return Response.json({ ok: true, lat: cLoc.lat, lng: cLoc.lng, finalUrl: curUrl }, { headers: corsHeaders('GET, OPTIONS') });
+        // Non-mobile User-Agents get a clean HTTP 302 redirect from maps.app.goo.gl instead of an Android App-Link HTML page
+        const uaList = [
+          'curl/8.4.0',
+          'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        ];
+        let bestFinalUrl = target;
+        let lastStatus = 0;
+
+        for (const ua of uaList) {
+          let curUrl = target;
+          let lastBody = '';
+          for (let hop = 0; hop < 6; hop++) {
+            const res = await fetch(curUrl, {
+              redirect: 'manual',
+              headers: { 'User-Agent': ua, 'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8' },
+            });
+            lastStatus = res.status;
+            const loc = res.headers.get('location');
+            if (loc) {
+              curUrl = new URL(loc, curUrl).toString();
+              bestFinalUrl = curUrl;
+              const cLoc = extractCoordsFromText(curUrl);
+              if (cLoc) {
+                return Response.json({ ok: true, lat: cLoc.lat, lng: cLoc.lng, finalUrl: curUrl }, { headers: corsHeaders('GET, OPTIONS') });
+              }
+              continue;
             }
-            continue;
+            lastBody = (await res.text().catch(() => '')).slice(0, 150000);
+            // Check meta refresh or canonical link for embedded Google Maps target URL
+            const metaMatch = lastBody.match(/http-equiv=["']?refresh["']?[^>]*content=["']?[^"'>]*url=([^"'>\s]+)/i);
+            const canonMatch = lastBody.match(/<link[^>]*rel=["']?canonical["']?[^>]*href=["']([^"']+)/i);
+            const nextEmbedded = (metaMatch && metaMatch[1]) || (canonMatch && canonMatch[1]) || '';
+            if (nextEmbedded && nextEmbedded !== curUrl && /^https?:\/\//i.test(nextEmbedded)) {
+              const cleanNext = nextEmbedded.replace(/&amp;/g, '&');
+              const cEmb = extractCoordsFromText(cleanNext);
+              if (cEmb) {
+                return Response.json({ ok: true, lat: cEmb.lat, lng: cEmb.lng, finalUrl: cleanNext }, { headers: corsHeaders('GET, OPTIONS') });
+              }
+              if (/google\.com|goo\.gl/i.test(cleanNext)) {
+                curUrl = cleanNext;
+                bestFinalUrl = curUrl;
+                continue;
+              }
+            }
+            break;
           }
-          lastBody = (await res.text().catch(() => '')).slice(0, 120000);
-          break;
-        }
-        const found = extractCoordsFromText(curUrl + ' ' + lastBody);
-        if (found) {
-          return Response.json({ ok: true, lat: found.lat, lng: found.lng, finalUrl: curUrl }, { headers: corsHeaders('GET, OPTIONS') });
-        }
-        // Fallback: extract place name from /maps/place/, /maps/search/, or ?q= and geocode it
-        const placeName = extractPlaceQueryFromUrl(curUrl) || extractPlaceQueryFromUrl(target);
-        if (placeName) {
-          const geo = await geocodePlace(placeName);
-          if (geo) {
-            return Response.json({ ...geo, finalUrl: curUrl }, { headers: corsHeaders('GET, OPTIONS') });
+          bestFinalUrl = curUrl;
+          const found = extractCoordsFromText(curUrl + ' ' + lastBody);
+          if (found) {
+            return Response.json({ ok: true, lat: found.lat, lng: found.lng, finalUrl: curUrl }, { headers: corsHeaders('GET, OPTIONS') });
+          }
+          const placeName = extractPlaceQueryFromUrl(curUrl) || extractPlaceQueryFromUrl(target);
+          if (placeName) {
+            const geo = await geocodePlace(placeName);
+            if (geo) {
+              return Response.json({ ...geo, finalUrl: curUrl }, { headers: corsHeaders('GET, OPTIONS') });
+            }
           }
         }
-        return Response.json({ ok: false, error: 'Could not extract coordinates', finalUrl: curUrl }, { status: 404, headers: corsHeaders('GET, OPTIONS') });
+        return Response.json({ ok: false, error: 'Could not extract coordinates', status: lastStatus, finalUrl: bestFinalUrl }, { status: 404, headers: corsHeaders('GET, OPTIONS') });
       } catch (err) {
         return Response.json({ ok: false, error: String(err?.message || err) }, { status: 502, headers: corsHeaders('GET, OPTIONS') });
       }
