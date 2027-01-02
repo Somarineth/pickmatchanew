@@ -286,6 +286,69 @@ export default {
       return Response.json({ ok: true });
     }
 
+    // 2.6) Resolve short Google Maps links to lat/lng for auto delivery fee calculation
+    if (path === '/api/resolve-map') {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, { status: 204, headers: corsHeaders('GET, OPTIONS') });
+      }
+      const target = (url.searchParams.get('url') || '').trim();
+      let parsed;
+      try { parsed = new URL(target); } catch {
+        return Response.json({ ok: false, error: 'Invalid URL' }, { status: 400, headers: corsHeaders('GET, OPTIONS') });
+      }
+      const host = parsed.hostname.toLowerCase();
+      const allowed = host === 'maps.app.goo.gl' || host === 'goo.gl' || host.endsWith('.google.com') || host === 'google.com';
+      if (!allowed) {
+        return Response.json({ ok: false, error: 'Only Google Maps links allowed' }, { status: 400, headers: corsHeaders('GET, OPTIONS') });
+      }
+      try {
+        const res = await fetch(target, { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0' } });
+        const finalUrl = res.url || target;
+        const body = finalUrl.includes('@') || finalUrl.includes('!3d') ? '' : await res.text().catch(() => '');
+        const haystack = finalUrl + ' ' + body.slice(0, 20000);
+        const m1 = haystack.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+        const m2 = haystack.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+        const m3 = haystack.match(/[?&](?:q|ll|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i);
+        const m = m2 || m1 || m3;
+        if (!m) {
+          return Response.json({ ok: false, error: 'Could not extract coordinates', finalUrl }, { status: 404, headers: corsHeaders('GET, OPTIONS') });
+        }
+        return Response.json({ ok: true, lat: Number(m[1]), lng: Number(m[2]), finalUrl }, { headers: corsHeaders('GET, OPTIONS') });
+      } catch (err) {
+        return Response.json({ ok: false, error: String(err?.message || err) }, { status: 502, headers: corsHeaders('GET, OPTIONS') });
+      }
+    }
+
+    // 2.7) Geocode typed Siem Reap addresses via OpenStreetMap Nominatim
+    if (path === '/api/geocode') {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, { status: 204, headers: corsHeaders('GET, OPTIONS') });
+      }
+      const rawQ = (url.searchParams.get('q') || '').trim();
+      if (rawQ.length < 3) {
+        return Response.json({ ok: false, error: 'Address too short' }, { status: 400, headers: corsHeaders('GET, OPTIONS') });
+      }
+      const query = /siem reap|cambodia/i.test(rawQ) ? rawQ : `${rawQ}, Siem Reap, Cambodia`;
+      try {
+        const nomUrl = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kh&q=' + encodeURIComponent(query);
+        const res = await fetch(nomUrl, {
+          headers: { 'User-Agent': 'PICK-MATCHA-MiniApp/1.0 (https://pickmatchanew.pickmatcha.workers.dev)' },
+        });
+        const items = await res.json().catch(() => []);
+        if (!Array.isArray(items) || !items.length) {
+          return Response.json({ ok: false, error: 'Address not found' }, { status: 404, headers: corsHeaders('GET, OPTIONS') });
+        }
+        return Response.json({
+          ok: true,
+          lat: Number(items[0].lat),
+          lng: Number(items[0].lon),
+          displayName: items[0].display_name || rawQ,
+        }, { headers: corsHeaders('GET, OPTIONS') });
+      } catch (err) {
+        return Response.json({ ok: false, error: String(err?.message || err) }, { status: 502, headers: corsHeaders('GET, OPTIONS') });
+      }
+    }
+
     // 3) Static files (index.html, admin.html, images/)
     return env.ASSETS.fetch(request);
   },
