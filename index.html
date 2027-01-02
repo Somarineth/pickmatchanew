@@ -1611,15 +1611,21 @@
       if (mapUrlMatch) {
         const cleanUrl = mapUrlMatch[0].replace(/[),.;]+$/, '');
         updateDeliveryCalcBox(state.lang === 'km' ? 'កំពុងគណនាចម្ងាយពី Google Maps...' : 'Calculating distance from Google Maps link...');
+        let diag = '';
         try {
           const r = await fetch('/api/resolve-map?url=' + encodeURIComponent(cleanUrl));
-          const d = await r.json();
+          const rawText = await r.text();
+          let d = null;
+          try { d = JSON.parse(rawText); } catch {}
           if (d && d.ok && Number.isFinite(d.lat) && Number.isFinite(d.lng)) {
             applyDeliveryCoords(d.lat, d.lng);
             return;
           }
-        } catch (e) {}
-        clearDeliveryCoords(state.lang === 'km' ? 'មិនអាចអាន link នេះបាន — សូមចុច "ប្រើទីតាំងបច្ចុប្បន្ន"' : 'Could not read that link — tap "Use My Current Location" instead.');
+          diag = d ? `[${r.status}: ${d.error || 'no coords'}]` : `[HTTP ${r.status}: non-JSON]`;
+        } catch (e) {
+          diag = `[${e && e.message ? e.message : 'network error'}]`;
+        }
+        clearDeliveryCoords((state.lang === 'km' ? 'មិនអាចអាន link នេះបាន — សូមចុច "ប្រើទីតាំងបច្ចុប្បន្ន" ' : 'Could not read that link — tap "Use My Current Location" instead ') + diag);
         return;
       }
       if (text.length >= 3 && !/^https?:\/\//i.test(text)) {
