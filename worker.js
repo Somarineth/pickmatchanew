@@ -327,23 +327,65 @@ export default {
 
     function extractCoordsFromText(haystack) {
       if (!haystack) return null;
-      const patterns = [
+      // Decode URL-encoded sequences gently for matching (e.g. %2C, %21, %40)
+      let decoded = haystack;
+      try { decoded = haystack.replace(/%2C/gi, ',').replace(/%21/g, '!').replace(/%40/g, '@').replace(/%3D/gi, '='); } catch {}
+      const sources = [haystack, decoded];
+
+      const validLatLng = (lat, lng) =>
+        Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+
+      // Patterns in (lat, lng) order
+      const latLngPatterns = [
         /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,
         /@(-?\d+\.\d+),(-?\d+\.\d+)/,
-        /[?&](?:q|query|ll|destination|daddr|center)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i,
+        /[?&](?:q|query|ll|sll|destination|daddr|center|loc)=(-?\d+\.\d+)(?:,|%2C|\s+)(-?\d+\.\d+)/i,
         /center=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i,
+        /markers=[^&"']*(?:%7C|\|)?(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i,
+        /"(?:lat|latitude)"\s*:\s*(-?\d+\.\d+)\s*,\s*"(?:lng|lon|longitude)"\s*:\s*(-?\d+\.\d+)/i,
         /\[(-?\d{1,2}\.\d{4,}),\s*(10\d\.\d{4,})\]/,
+        /\b(1[0-4]\.\d{4,})\s*,\s*(10[2-7]\.\d{4,})\b/,
       ];
-      for (const re of patterns) {
-        const m = haystack.match(re);
-        if (m) {
-          const lat = Number(m[1]), lng = Number(m[2]);
-          if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-            return { lat, lng };
+      // Reversed (lng, lat) order used in Google Maps pb= / !2dLNG!3dLAT
+      const lngLatPatterns = [
+        /!2d(10[2-7]\.\d{4,})!3d(1[0-4]\.\d{4,})/,
+        /!1d(10[2-7]\.\d{4,})!2d(1[0-4]\.\d{4,})/,
+      ];
+
+      for (const s of sources) {
+        for (const re of latLngPatterns) {
+          const m = s.match(re);
+          if (m) {
+            const lat = Number(m[1]), lng = Number(m[2]);
+            if (validLatLng(lat, lng)) return { lat, lng };
+          }
+        }
+        for (const re of lngLatPatterns) {
+          const m = s.match(re);
+          if (m) {
+            const lng = Number(m[1]), lat = Number(m[2]);
+            if (validLatLng(lat, lng)) return { lat, lng };
           }
         }
       }
       return null;
+    }
+
+    function extractPlaceQueryFromUrl(u) {
+      if (!u) return '';
+      const patterns = [
+        /\/maps\/place\/([^/@?&#]+)/i,
+        /\/maps\/search\/([^/@?&#]+)/i,
+        /[?&](?:q|query|destination|daddr)=([^&#]+)/i,
+      ];
+      for (const re of patterns) {
+        const m = u.match(re);
+        if (m) {
+          const val = decodeURIComponent(m[1].replace(/\+/g, ' ')).trim();
+          if (val && val.length >= 3 && !/^-?\d+\.\d+,-?\d+\.\d+$/.test(val)) return val;
+        }
+      }
+      return '';
     }
 
     async function geocodePlace(rawQ) {
@@ -405,7 +447,15 @@ export default {
         return Response.json({ ok: false, error: 'Invalid URL' }, { status: 400, headers: corsHeaders('GET, OPTIONS') });
       }
       const host = parsed.hostname.toLowerCase();
-      const allowed = host === 'maps.app.goo.gl' || host === 'goo.gl' || host.endsWith('.google.com') || host === 'google.com';
+      const allowed =
+        host === 'maps.app.goo.gl' ||
+        host === 'goo.gl' ||
+        host === 'g.co' ||
+        host === 'share.google' ||
+        host === 'maps.apple.com' ||
+        host === 'openstreetmap.org' ||
+        host.endsWith('.openstreetmap.org') ||
+        host.includes('google.com');
       if (!allowed) {
         return Response.json({ ok: false, error: 'Only Google Maps links allowed' }, { status: 400, headers: corsHeaders('GET, OPTIONS') });
       }
@@ -434,10 +484,9 @@ export default {
         if (found) {
           return Response.json({ ok: true, lat: found.lat, lng: found.lng, finalUrl: curUrl }, { headers: corsHeaders('GET, OPTIONS') });
         }
-        // Fallback: extract place name from /maps/place/NAME/ and geocode it
-        const placeMatch = curUrl.match(/\/maps\/place\/([^/@?]+)/i);
-        if (placeMatch) {
-          const placeName = decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')).trim();
+        // Fallback: extract place name from /maps/place/, /maps/search/, or ?q= and geocode it
+        const placeName = extractPlaceQueryFromUrl(curUrl) || extractPlaceQueryFromUrl(target);
+        if (placeName) {
           const geo = await geocodePlace(placeName);
           if (geo) {
             return Response.json({ ...geo, finalUrl: curUrl }, { headers: corsHeaders('GET, OPTIONS') });
