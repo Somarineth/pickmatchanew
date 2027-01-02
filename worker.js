@@ -288,7 +288,113 @@ export default {
       return Response.json({ ok: true });
     }
 
-    // 2.6) Resolve short Google Maps links to lat/lng for auto delivery fee calculation
+    // Built-in Siem Reap landmarks for instant fallback geocoding
+    const SIEM_REAP_LANDMARKS = [
+      { keys: ['pub street', 'street 08', 'st 08', 'st. 08', 'ផាប់ស្រ្ទីត', 'ផាប់ស្ទ្រីត'], lat: 13.3547, lng: 103.8548, name: 'Pub Street, Siem Reap' },
+      { keys: ['night market', 'angkor night market', 'ផ្សាររាត្រី'], lat: 13.3540, lng: 103.8515, name: 'Angkor Night Market, Siem Reap' },
+      { keys: ['old market', 'psar chas', 'phsar chas', 'ផ្សារចាស់'], lat: 13.3541, lng: 103.8555, name: 'Old Market (Psar Chas), Siem Reap' },
+      { keys: ['kandal village', 'kandal'], lat: 13.3585, lng: 103.8543, name: 'Kandal Village, Siem Reap' },
+      { keys: ['wat bo', 'វត្តបូព៌'], lat: 13.3612, lng: 103.8608, name: 'Wat Bo, Siem Reap' },
+      { keys: ['wat damnak', 'វត្តដំណាក់'], lat: 13.3536, lng: 103.8604, name: 'Wat Damnak, Siem Reap' },
+      { keys: ['taphul', 'តាភុល'], lat: 13.3638, lng: 103.8495, name: 'Taphul, Siem Reap' },
+      { keys: ['sok san', 'សុខសាន'], lat: 13.3563, lng: 103.8498, name: 'Sok San Road, Siem Reap' },
+      { keys: ['royal residence', 'royal garden', 'ព្រះរាជដំណាក់'], lat: 13.3627, lng: 103.8588, name: 'Royal Residence, Siem Reap' },
+      { keys: ['heritage walk', 'ហេរីធីក'], lat: 13.3628, lng: 103.8556, name: 'Heritage Walk, Siem Reap' },
+      { keys: ['lucky mall', 'ឡាក់គីម៉ល'], lat: 13.3636, lng: 103.8554, name: 'Lucky Mall, Siem Reap' },
+      { keys: ['art center', 'art centre'], lat: 13.3530, lng: 103.8576, name: 'Siem Reap Art Center' },
+      { keys: ['sala kamreuk', 'សាលាកំរើក'], lat: 13.3529, lng: 103.8732, name: 'Sala Kamreuk, Siem Reap' },
+      { keys: ['svay dangkum', 'ស្វាយដង្គំ'], lat: 13.3596, lng: 103.8442, name: 'Svay Dangkum, Siem Reap' },
+      { keys: ['sla kram', 'ស្លក្រាម'], lat: 13.3688, lng: 103.8725, name: 'Sla Kram, Siem Reap' },
+      { keys: ['road 6', 'national road 6', 'nr6', 'ផ្លូវជាតិលេខ៦', 'ផ្លូវជាតិលេខ6'], lat: 13.3676, lng: 103.8630, name: 'National Road 6, Siem Reap' },
+      { keys: ['makro', 'ម៉ាក្រូ'], lat: 13.3471, lng: 103.9037, name: 'Makro Siem Reap' },
+      { keys: ['phare', 'phare circus'], lat: 13.3490, lng: 103.8350, name: 'Phare Circus, Siem Reap' },
+      { keys: ['angkor wat', 'អង្គរវត្ត'], lat: 13.4125, lng: 103.8670, name: 'Angkor Wat' },
+      { keys: ['build bright', 'bbu'], lat: 13.3689, lng: 103.8529, name: 'Build Bright University, Siem Reap' },
+      { keys: ['samaki market', 'psar samaki', 'ផ្សារសាមគ្គី'], lat: 13.3675, lng: 103.8548, name: 'Samaki Market, Siem Reap' },
+      { keys: ['psar leu', 'phsar leu', 'ផ្សារលើ'], lat: 13.3646, lng: 103.8794, name: 'Psar Leu Market, Siem Reap' },
+      { keys: ['chreav', 'ជ្រាវ'], lat: 13.3292, lng: 103.8842, name: 'Chreav, Siem Reap' },
+    ];
+
+    function matchLandmark(q) {
+      const low = String(q || '').toLowerCase();
+      for (const lm of SIEM_REAP_LANDMARKS) {
+        if (lm.keys.some((k) => low.includes(k))) {
+          return { ok: true, lat: lm.lat, lng: lm.lng, displayName: lm.name, source: 'landmark' };
+        }
+      }
+      return null;
+    }
+
+    function extractCoordsFromText(haystack) {
+      if (!haystack) return null;
+      const patterns = [
+        /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,
+        /@(-?\d+\.\d+),(-?\d+\.\d+)/,
+        /[?&](?:q|query|ll|destination|daddr|center)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i,
+        /center=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i,
+        /\[(-?\d{1,2}\.\d{4,}),\s*(10\d\.\d{4,})\]/,
+      ];
+      for (const re of patterns) {
+        const m = haystack.match(re);
+        if (m) {
+          const lat = Number(m[1]), lng = Number(m[2]);
+          if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+            return { lat, lng };
+          }
+        }
+      }
+      return null;
+    }
+
+    async function geocodePlace(rawQ) {
+      const lm = matchLandmark(rawQ);
+      if (lm) return lm;
+
+      const query = /siem reap|cambodia/i.test(rawQ) ? rawQ : `${rawQ}, Siem Reap, Cambodia`;
+      // 1) Photon by Komoot (fast, Cloudflare-friendly, lat/lon biased to PICK MATCHA)
+      try {
+        const photonUrl = `https://photon.komoot.io/api/?limit=1&lat=13.3657567&lon=103.8829083&q=${encodeURIComponent(query)}`;
+        const pRes = await fetch(photonUrl, { headers: { 'User-Agent': 'PICK-MATCHA-MiniApp/1.0' } });
+        if (pRes.ok) {
+          const pData = await pRes.json().catch(() => null);
+          const feat = pData?.features?.[0];
+          const coords = feat?.geometry?.coordinates;
+          if (Array.isArray(coords) && coords.length >= 2) {
+            return {
+              ok: true,
+              lat: Number(coords[1]),
+              lng: Number(coords[0]),
+              displayName: feat.properties?.name || rawQ,
+              source: 'photon',
+            };
+          }
+        }
+      } catch {}
+
+      // 2) OpenStreetMap Nominatim fallback
+      try {
+        const nomUrl = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kh&q=' + encodeURIComponent(query);
+        const res = await fetch(nomUrl, {
+          headers: { 'User-Agent': 'PICK-MATCHA-MiniApp/1.0 (https://pickmatchanew.pickmatcha.workers.dev)' },
+        });
+        if (res.ok) {
+          const items = await res.json().catch(() => []);
+          if (Array.isArray(items) && items.length) {
+            return {
+              ok: true,
+              lat: Number(items[0].lat),
+              lng: Number(items[0].lon),
+              displayName: items[0].display_name || rawQ,
+              source: 'nominatim',
+            };
+          }
+        }
+      } catch {}
+
+      return null;
+    }
+
+    // 2.6) Resolve short or full Google Maps links to lat/lng
     if (path === '/api/resolve-map') {
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: corsHeaders('GET, OPTIONS') });
@@ -303,25 +409,47 @@ export default {
       if (!allowed) {
         return Response.json({ ok: false, error: 'Only Google Maps links allowed' }, { status: 400, headers: corsHeaders('GET, OPTIONS') });
       }
+      const direct = extractCoordsFromText(target);
+      if (direct) {
+        return Response.json({ ok: true, lat: direct.lat, lng: direct.lng, finalUrl: target }, { headers: corsHeaders('GET, OPTIONS') });
+      }
       try {
-        const res = await fetch(target, { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0' } });
-        const finalUrl = res.url || target;
-        const body = finalUrl.includes('@') || finalUrl.includes('!3d') ? '' : await res.text().catch(() => '');
-        const haystack = finalUrl + ' ' + body.slice(0, 20000);
-        const m1 = haystack.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-        const m2 = haystack.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
-        const m3 = haystack.match(/[?&](?:q|ll|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i);
-        const m = m2 || m1 || m3;
-        if (!m) {
-          return Response.json({ ok: false, error: 'Could not extract coordinates', finalUrl }, { status: 404, headers: corsHeaders('GET, OPTIONS') });
+        let curUrl = target;
+        let lastBody = '';
+        for (let hop = 0; hop < 5; hop++) {
+          const res = await fetch(curUrl, { redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36' } });
+          const loc = res.headers.get('location');
+          if (loc) {
+            curUrl = new URL(loc, curUrl).toString();
+            const cLoc = extractCoordsFromText(curUrl);
+            if (cLoc) {
+              return Response.json({ ok: true, lat: cLoc.lat, lng: cLoc.lng, finalUrl: curUrl }, { headers: corsHeaders('GET, OPTIONS') });
+            }
+            continue;
+          }
+          lastBody = (await res.text().catch(() => '')).slice(0, 120000);
+          break;
         }
-        return Response.json({ ok: true, lat: Number(m[1]), lng: Number(m[2]), finalUrl }, { headers: corsHeaders('GET, OPTIONS') });
+        const found = extractCoordsFromText(curUrl + ' ' + lastBody);
+        if (found) {
+          return Response.json({ ok: true, lat: found.lat, lng: found.lng, finalUrl: curUrl }, { headers: corsHeaders('GET, OPTIONS') });
+        }
+        // Fallback: extract place name from /maps/place/NAME/ and geocode it
+        const placeMatch = curUrl.match(/\/maps\/place\/([^/@?]+)/i);
+        if (placeMatch) {
+          const placeName = decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')).trim();
+          const geo = await geocodePlace(placeName);
+          if (geo) {
+            return Response.json({ ...geo, finalUrl: curUrl }, { headers: corsHeaders('GET, OPTIONS') });
+          }
+        }
+        return Response.json({ ok: false, error: 'Could not extract coordinates', finalUrl: curUrl }, { status: 404, headers: corsHeaders('GET, OPTIONS') });
       } catch (err) {
         return Response.json({ ok: false, error: String(err?.message || err) }, { status: 502, headers: corsHeaders('GET, OPTIONS') });
       }
     }
 
-    // 2.7) Geocode typed Siem Reap addresses via OpenStreetMap Nominatim
+    // 2.7) Geocode typed Siem Reap addresses (landmarks + Photon + Nominatim)
     if (path === '/api/geocode') {
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: corsHeaders('GET, OPTIONS') });
@@ -330,25 +458,11 @@ export default {
       if (rawQ.length < 3) {
         return Response.json({ ok: false, error: 'Address too short' }, { status: 400, headers: corsHeaders('GET, OPTIONS') });
       }
-      const query = /siem reap|cambodia/i.test(rawQ) ? rawQ : `${rawQ}, Siem Reap, Cambodia`;
-      try {
-        const nomUrl = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kh&q=' + encodeURIComponent(query);
-        const res = await fetch(nomUrl, {
-          headers: { 'User-Agent': 'PICK-MATCHA-MiniApp/1.0 (https://pickmatchanew.pickmatcha.workers.dev)' },
-        });
-        const items = await res.json().catch(() => []);
-        if (!Array.isArray(items) || !items.length) {
-          return Response.json({ ok: false, error: 'Address not found' }, { status: 404, headers: corsHeaders('GET, OPTIONS') });
-        }
-        return Response.json({
-          ok: true,
-          lat: Number(items[0].lat),
-          lng: Number(items[0].lon),
-          displayName: items[0].display_name || rawQ,
-        }, { headers: corsHeaders('GET, OPTIONS') });
-      } catch (err) {
-        return Response.json({ ok: false, error: String(err?.message || err) }, { status: 502, headers: corsHeaders('GET, OPTIONS') });
+      const result = await geocodePlace(rawQ);
+      if (!result) {
+        return Response.json({ ok: false, error: 'Address not found' }, { status: 404, headers: corsHeaders('GET, OPTIONS') });
       }
+      return Response.json(result, { headers: corsHeaders('GET, OPTIONS') });
     }
 
     // 3) Static files (index.html, admin.html, images/)

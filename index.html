@@ -1572,28 +1572,57 @@
       if (!text) { clearDeliveryCoords(); return; }
       const mAt = text.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
       const m3d = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
-      const mQ = text.match(/[?&](?:q|ll|destination)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i);
+      const mQ = text.match(/[?&](?:q|query|ll|destination|daddr|center)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i);
       const mPair = text.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);
       const m = m3d || mAt || mQ || mPair;
       if (m) {
         const lat = Number(m[1]), lng = Number(m[2]);
         if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) { applyDeliveryCoords(lat, lng); return; }
       }
-      const shortMatch = text.match(/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/\S+/i);
-      if (shortMatch) {
+      // Instant client-side match for common Siem Reap landmarks (works offline & even before redeploy)
+      const SR_LANDMARKS = [
+        { k: ['pub street', 'street 08', 'st 08', 'ផាប់ស្រ្ទីត', 'ផាប់ស្ទ្រីត'], lat: 13.3547, lng: 103.8548 },
+        { k: ['night market', 'ផ្សាររាត្រី'], lat: 13.3540, lng: 103.8515 },
+        { k: ['old market', 'psar chas', 'phsar chas', 'ផ្សារចាស់'], lat: 13.3541, lng: 103.8555 },
+        { k: ['kandal village', 'kandal'], lat: 13.3585, lng: 103.8543 },
+        { k: ['wat bo', 'វត្តបូព៌'], lat: 13.3612, lng: 103.8608 },
+        { k: ['wat damnak', 'វត្តដំណាក់'], lat: 13.3536, lng: 103.8604 },
+        { k: ['taphul', 'តាភុល'], lat: 13.3638, lng: 103.8495 },
+        { k: ['sok san', 'សុខសាន'], lat: 13.3563, lng: 103.8498 },
+        { k: ['royal residence', 'royal garden', 'ព្រះរាជដំណាក់'], lat: 13.3627, lng: 103.8588 },
+        { k: ['heritage walk', 'ហេរីធីក'], lat: 13.3628, lng: 103.8556 },
+        { k: ['lucky mall', 'ឡាក់គីម៉ល'], lat: 13.3636, lng: 103.8554 },
+        { k: ['art center', 'art centre'], lat: 13.3530, lng: 103.8576 },
+        { k: ['sala kamreuk', 'សាលាកំរើក'], lat: 13.3529, lng: 103.8732 },
+        { k: ['svay dangkum', 'ស្វាយដង្គំ'], lat: 13.3596, lng: 103.8442 },
+        { k: ['sla kram', 'ស្លក្រាម'], lat: 13.3688, lng: 103.8725 },
+        { k: ['road 6', 'national road 6', 'nr6', 'ផ្លូវជាតិលេខ៦', 'ផ្លូវជាតិលេខ6'], lat: 13.3676, lng: 103.8630 },
+        { k: ['makro', 'ម៉ាក្រូ'], lat: 13.3471, lng: 103.9037 },
+        { k: ['phare', 'phare circus'], lat: 13.3490, lng: 103.8350 },
+        { k: ['angkor wat', 'អង្គរវត្ត'], lat: 13.4125, lng: 103.8670 },
+        { k: ['build bright', 'bbu'], lat: 13.3689, lng: 103.8529 },
+        { k: ['samaki market', 'psar samaki', 'ផ្សារសាមគ្គី'], lat: 13.3675, lng: 103.8548 },
+        { k: ['psar leu', 'phsar leu', 'ផ្សារលើ'], lat: 13.3646, lng: 103.8794 },
+        { k: ['chreav', 'ជ្រាវ'], lat: 13.3292, lng: 103.8842 },
+      ];
+      const mapUrlMatch = text.match(/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.com\/maps|maps\.google\.com)\S*/i);
+      if (mapUrlMatch) {
         updateDeliveryCalcBox(state.lang === 'km' ? 'កំពុងគណនាចម្ងាយពី Google Maps...' : 'Calculating distance from Google Maps link...');
         try {
-          const r = await fetch('/api/resolve-map?url=' + encodeURIComponent(shortMatch[0]));
+          const r = await fetch('/api/resolve-map?url=' + encodeURIComponent(mapUrlMatch[0]));
           const d = await r.json();
           if (d && d.ok && Number.isFinite(d.lat) && Number.isFinite(d.lng)) {
             applyDeliveryCoords(d.lat, d.lng);
             return;
           }
         } catch (e) {}
-        clearDeliveryCoords(state.lang === 'km' ? 'មិនអាចអាន link នេះបាន — សូមចុច "ប្រើទីតាំងបច្ចុប្បន្ន"' : 'Could not read that short link — tap "Use My Current Location" instead.');
+        clearDeliveryCoords(state.lang === 'km' ? 'មិនអាចអាន link នេះបាន — សូមចុច "ប្រើទីតាំងបច្ចុប្បន្ន"' : 'Could not read that link — tap "Use My Current Location" instead.');
         return;
       }
-      if (text.length >= 4 && !/^https?:\/\//i.test(text)) {
+      if (text.length >= 3 && !/^https?:\/\//i.test(text)) {
+        const low = text.toLowerCase();
+        const lm = SR_LANDMARKS.find(x => x.k.some(kw => low.includes(kw)));
+        if (lm) { applyDeliveryCoords(lm.lat, lm.lng); return; }
         updateDeliveryCalcBox(state.lang === 'km' ? 'កំពុងស្វែងរកទីតាំង និងគណនាចម្ងាយ...' : 'Finding address & calculating distance...');
         try {
           const r = await fetch('/api/geocode?q=' + encodeURIComponent(text));
